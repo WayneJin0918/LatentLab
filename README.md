@@ -37,19 +37,18 @@
 
 <div style="max-height: 210px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
 
-- **`[2026-12-25]`** Merged [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) & evaluated community **[`JAM-Small`](docs/robo/jam/README.md)** ([`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM), `DINOv3-S/16 + SigLIP`, RGB+Lang only) on **`LatentBench-Robo`** — setting a new #1 at **`SR Acc = 68.6% ± 4.4%`** (`Simple 74.4%`, `Hard 63.9%`, `OOD 59.2%`, `SE3-7D 97.2%`, `Bimanual-14D 55.6%`, [`v21_jam_small.json`](benchmarks/v21_robo_v2_jam_small_sft.json)).
-- **`[2026-12-24]`** Released **[`LatentBench-Robo`](latentbench-robo/README.md)** unified SFT leaderboard across 10 JEPA-tailored 3D MuJoCo tasks (`Simple-5T + Hard-5T`, incl. `7-DoF SE(3)` & `14-DoF` Bimanual) — benchmarking `LeWAM` (`45.2%`), `Flow-Diffusion` (`43.9%`), `DINO-WM *` (`40.3%`), `LeWM *` (`34.8%`), `LatentLab *` (`25.4%`), `TD-MPC2 *` (`14.3%`), and `INTACT-Zero` ([Report](latentbench-robo/README.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)).
+- **`[2026-12-25]`** **[`JAM-Small`](docs/robo/jam/README.md)** — **`68.6%` SR Acc (#1)** on `LatentBench-Robo` (by [@Mengmouxu](https://github.com/Mengmouxu), [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)).
+- **`[2026-12-24]`** **[`LatentBench-Robo`](latentbench-robo/README.md)** released — `LeWAM` (`45.2%`), `Flow-Diffusion` (`43.9%`), `DINO-WM` (`40.3%`), `LeWM` (`34.8%`), `LatentLab` (`25.4%`), `TD-MPC2` (`14.3%`).
 
 <details>
 <summary><i>Earlier releases</i></summary>
 
-- **`[2026-12-24]`** Community audit & fairness update ([Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)): exact KL / `tanh`-squashed `log_prob` in [`rl_infra.py`](latentlab/infra/rl_infra.py) and `HA-CALI` attribution ablations ([`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json) · [`v16b`](benchmarks/v16b_hacali_readout_grad_attribution_ablation.json)).
-
-- **`[2026-12-21]`** Open-sourced Pretrain / Latent-GRPO RL / Sparse MoE-JEPA & `1.1B–3.8B` scaling infra ([`latentlab/infra/`](latentlab/infra/) · [Roadmap](docs/ROADMAP.md)).
-- **`[2026-12-21]`** Released the 15-method Anti-Collapse Zoo across 24 credited GitHub repos ([`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py) · [Results](docs/RESULTS.md)).
-- **`[2026-12-21]`** Added Few-Step Reflow DiT & `Qwen3.5-2B + JEV Head` benchmarks ([`v15`](benchmarks/v15_fewstep_dit_and_qwen_jev_head.json)).
-- **`[2026-12-20]`** Launched 3-tier evaluation (`Toy / Simple / Hard`) & `512×` parallel fleet JEPA ([`v14`](benchmarks/v14_latentbench_3tier_sim_and_hard.json) · [`00_fleet512`](examples/00_fleet512_parallel_anchor.py)).
-- **`[2026-12-19]`** Initial release of `HA-CALI`, `OpenJevConstraintJudge`, `DualStreamJEPA`, and sub-3ms CUDA Graph CEM ([Examples](examples/README.md)).
+- **`[2026-12-24]`** Community fairness audit ([Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)): exact KL in [`rl_infra.py`](latentlab/infra/rl_infra.py) & `HA-CALI` ablations.
+- **`[2026-12-21]`** Open-sourced Pretrain / Latent-GRPO RL / Sparse MoE-JEPA scaling infra ([`latentlab/infra/`](latentlab/infra/)).
+- **`[2026-12-21]`** Released 15-method Anti-Collapse Zoo ([`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py)).
+- **`[2026-12-21]`** Added Few-Step Reflow DiT & `Qwen3.5-2B + JEV` (`43.4 → 63.9`, [`v15`](benchmarks/v15_fewstep_dit_and_qwen_jev_head.json)).
+- **`[2026-12-20]`** Launched 3-tier `Toy / Simple / Hard` suite & `512×` parallel fleet JEPA ([`v14`](benchmarks/v14_latentbench_3tier_sim_and_hard.json)).
+- **`[2026-12-19]`** Initial release of `LatentLab` (`HA-CALI`, `DualStreamJEPA`, `<3 ms` CUDA Graph CEM).
 
 </details>
 </div>

@@ -37,19 +37,18 @@
 
 <div style="max-height: 210px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
 
-- **`[2026-12-25]`** 合并 [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) 并完成社区 **[`JAM-Small`](docs/robo/jam/README.md)**（[`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM)，`DINOv3-S/16 + SigLIP`，纯双摄 RGB+语言、不用本体）全量 10 任务 3-Seed 评测 — 登顶 **`LatentBench-Robo` #1**：**`SR Acc = 68.6% ± 4.4%`**（`Simple 74.4%`、`Hard 63.9%`、`OOD 59.2%`、`SE3-7D 97.2%`、`14D双臂 55.6%`，[`v21_jam_small.json`](benchmarks/v21_robo_v2_jam_small_sft.json)）。
-- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** 全员同预算 SFT 统一排行榜（10 项 JEPA 定制 3D MuJoCo 任务，含 `7-DoF SE(3)` 与 `14-DoF` 双臂协同）— 同台对比 `LeWAM`（`45.2%`）、`Flow-Diffusion`（`43.9%`）、`DINO-WM *`（`40.3%`）、`LeWM *`（`34.8%`）、`LatentLab *`（`25.4%`）、`TD-MPC2 *`（`14.3%`）与 `INTACT-Zero`（[子榜手册](latentbench-robo/README_ZH.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)）。
+- **`[2026-12-25]`** **[`JAM-Small`](docs/robo/jam/README.md)** — `LatentBench-Robo` **`68.6%` SR Acc（#1）**（贡献者 [@Mengmouxu](https://github.com/Mengmouxu)，[PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)）。
+- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** — `LeWAM`（`45.2%`）、`Flow-Diffusion`（`43.9%`）、`DINO-WM`（`40.3%`）、`LeWM`（`34.8%`）、`LatentLab`（`25.4%`）、`TD-MPC2`（`14.3%`）。
 
 <details>
 <summary><i>更早版本动态</i></summary>
 
-- **`[2026-12-24]`** 社区审查与公平性更新（[Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)）：[`rl_infra.py`](latentlab/infra/rl_infra.py) 升级精确 KL / `tanh`-squashed `log_prob` 并补齐 `HA-CALI` 归因消融（[`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json) · [`v16b`](benchmarks/v16b_hacali_readout_grad_attribution_ablation.json)）。
-
-- **`[2026-12-21]`** 开源预训练 / 潜空间 GRPO RL / 稀疏 MoE-JEPA 与 `1.1B–3.8B` 扩展基建（[`latentlab/infra/`](latentlab/infra/) · [Roadmap](docs/ROADMAP.md)）。
-- **`[2026-12-21]`** 发布 15 组防坍缩消融（Anti-Collapse Zoo），致谢 24 个开源仓库（[`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py) · [实验手册](docs/RESULTS.md)）。
-- **`[2026-12-21]`** 新增 Few-Step Reflow DiT 与 `Qwen3.5-2B + JEV Head` 对照实验（[`v15`](benchmarks/v15_fewstep_dit_and_qwen_jev_head.json)）。
-- **`[2026-12-20]`** 发布三级环境体系（`Toy / Simple / Hard`）与 `512×` 并行规划（[`v14`](benchmarks/v14_latentbench_3tier_sim_and_hard.json) · [`00_fleet512`](examples/00_fleet512_parallel_anchor.py)）。
-- **`[2026-12-19]`** 首次开源 `HA-CALI`、`OpenJevConstraintJudge`、`DualStreamJEPA` 与 `<3 ms` CUDA Graph CEM（[单文件示例](examples/README.md)）。
+- **`[2026-12-24]`** 社区公平性审查更新（[Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)）：[`rl_infra.py`](latentlab/infra/rl_infra.py) 精确 KL 与 `HA-CALI` 归因消融。
+- **`[2026-12-21]`** 开源 Pretrain / Latent-GRPO RL / 稀疏 MoE-JEPA 扩展基建（[`latentlab/infra/`](latentlab/infra/)）。
+- **`[2026-12-21]`** 发布 15 组防坍缩消融（[`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py)）。
+- **`[2026-12-21]`** 新增 Few-Step Reflow DiT 与 `Qwen3.5-2B + JEV`（`43.4 → 63.9`，[`v15`](benchmarks/v15_fewstep_dit_and_qwen_jev_head.json)）。
+- **`[2026-12-20]`** 发布三级环境体系（`Toy / Simple / Hard`）与 `512×` 并行规划（[`v14`](benchmarks/v14_latentbench_3tier_sim_and_hard.json)）。
+- **`[2026-12-19]`** 首次开源 `LatentLab`（`HA-CALI`、`DualStreamJEPA`、`<3 ms` CUDA Graph CEM）。
 
 </details>
 </div>
