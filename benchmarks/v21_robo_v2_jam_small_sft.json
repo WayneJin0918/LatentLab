@@ -1,0 +1,4584 @@
+{
+  "benchmark": "LatentBench-Robo v2.0 \u2014 External PR #2 Evaluation: JAM-Small (Per-Task SFT)",
+  "pr_url": "https://github.com/WayneJin0918/LatentLab/pull/2",
+  "jam_commit": "ac0b960aee6094338eafd2398bc810e922ea742d",
+  "backbones": {
+    "vision": "facebook/dinov3-vits16-pretrain-lvd1689m (ModelScope mirror, model.safetensors sha256=4610ad75edef83e75afdebf162d148dc628045ea6cbb83d67d4708c709c4f91d; last 8 blocks + final norm fine-tuned after 34-batch delay)",
+    "text": "google/siglip-base-patch16-224 (HF snapshot 7fd15f0689c7; frozen with trainable LN-Linear-LN projection)"
+  },
+  "protocol_disclosures": {
+    "data_and_steps": "2,400 target transitions/task (seed=42) reused across seeds 42/123/2026; 540 updates/seed; 64 clips/batch (up to 896 Policy anchors/update); dual RGB @ 10 Hz + SigLIP instruction; omits 8D proprioception & CLIP.",
+    "crashes": 0,
+    "hardware": "4x NVIDIA H200 (143 GB), single-GPU learner per task/seed (world_size=1, ddp_gather=False)"
+  },
+  "pilot_diagnostic": {
+    "status": "PASS",
+    "deterministic_checks": {
+      "episode_tail_and_full_clip": "PASS (tail=2f/1W/0P, full=16f/15W/14P, both=16W/14P)",
+      "command_transport_dual_and_wipe": "PASS",
+      "wipe_zero_gripper_row_grad": "PASS (grad=0.0)"
+    },
+    "collected_rows": 2415,
+    "collected_episodes": 65,
+    "pool_audit_seed42": {
+      "seed": 42,
+      "steps": 540,
+      "batch": 64,
+      "length": 16,
+      "stride": 2,
+      "policy_and_motion_horizon": 4,
+      "context": 14,
+      "cap": 256,
+      "episodes": 65,
+      "rows": 2415,
+      "episodes_per_step": {
+        "mean": 39.27,
+        "p10": 36.0,
+        "p50": 39.0,
+        "p90": 43.0
+      },
+      "valid_world_anchors_per_step": {
+        "mean": 578.639,
+        "p10": 534.0,
+        "p50": 576.0,
+        "p90": 626.0
+      },
+      "valid_policy_anchors_per_step": {
+        "mean": 514.639,
+        "p10": 470.0,
+        "p50": 512.0,
+        "p90": 562.0
+      },
+      "total_world_anchors": 312465,
+      "total_policy_anchors": 277905,
+      "state": {
+        "valid_descriptors": {
+          "mean": 642.639,
+          "p10": 598.0,
+          "p50": 640.0,
+          "p90": 690.0
+        },
+        "unique_episode_tick_pairs": {
+          "mean": 554.369,
+          "p10": 509.8,
+          "p50": 556.0,
+          "p90": 599.0
+        },
+        "repeated_fraction_per_nonempty_step": {
+          "mean": 0.137,
+          "p10": 0.093,
+          "p50": 0.135,
+          "p90": 0.187
+        },
+        "pools_per_step": {
+          "mean": 3.0,
+          "p10": 3.0,
+          "p50": 3.0,
+          "p90": 3.0
+        },
+        "smallest_group_per_active_step": {
+          "mean": 213.87,
+          "p10": 199.0,
+          "p50": 213.0,
+          "p90": 230.0
+        },
+        "largest_group_per_active_step": {
+          "mean": 214.552,
+          "p10": 200.0,
+          "p50": 214.0,
+          "p90": 230.0
+        },
+        "inactive_steps": 0
+      },
+      "difference": {
+        "valid_descriptors": {
+          "mean": 514.639,
+          "p10": 470.0,
+          "p50": 512.0,
+          "p90": 562.0
+        },
+        "unique_episode_tick_pairs": {
+          "mean": 451.38,
+          "p10": 409.0,
+          "p50": 452.0,
+          "p90": 494.0
+        },
+        "repeated_fraction_per_nonempty_step": {
+          "mean": 0.122,
+          "p10": 0.076,
+          "p50": 0.119,
+          "p90": 0.173
+        },
+        "pools_per_step": {
+          "mean": 2.498,
+          "p10": 2.0,
+          "p50": 2.0,
+          "p90": 3.0
+        },
+        "smallest_group_per_active_step": {
+          "mean": 211.857,
+          "p10": 175.0,
+          "p50": 203.0,
+          "p90": 252.0
+        },
+        "largest_group_per_active_step": {
+          "mean": 212.426,
+          "p10": 176.0,
+          "p50": 203.0,
+          "p90": 253.0
+        },
+        "inactive_steps": 0
+      }
+    },
+    "pilot_60_batches": {
+      "elapsed_sec": 305.31,
+      "trainable_parameters": 80346515,
+      "peak_alloc_gb": 5.244,
+      "peak_res_gb": 6.098,
+      "world_anchors_mean": 578.45,
+      "policy_anchors_mean": 514.45,
+      "final_losses": {
+        "world_transition": 0.032087020576000214,
+        "policy_transition": 0.017160538583993912,
+        "action": 0.10082285851240158,
+        "motion_alignment": 0.2297244518995285,
+        "state_visreg": 0.045643337070941925,
+        "difference_visreg": 0.03672085329890251
+      }
+    },
+    "review_prefix_max_abs_err": 1.7881393432617188e-07,
+    "diagnostic_episode": {
+      "success": false,
+      "progress": 0.0,
+      "hazard": false,
+      "step_ms": 18.08
+    },
+    "collapse_guard": {
+      "mean_std": 0.6412,
+      "erank": 11.76
+    }
+  },
+  "aggregate": {
+    "sim_simple_sr": 74.4,
+    "sim_hard_sr": 63.9,
+    "sr_acc": 68.6,
+    "sr_acc_seed_std": 3.9,
+    "sr_acc_ci95": 4.4,
+    "ood_or_unseen_sr": 59.2,
+    "safety_pct": 100.0,
+    "step_latency_ms": 21.83,
+    "control_hz": 45.8,
+    "collapse_guard_mean_std": 0.6936,
+    "collapse_guard_mean_erank": 17.8,
+    "per_seed_sr_acc": {
+      "42": 71.9,
+      "123": 63.2,
+      "2026": 70.8
+    }
+  },
+  "per_task": {
+    "panda_lift_distractor": {
+      "task": "panda_lift_distractor",
+      "tier": "tier2_sim_simple",
+      "action_dim": 4,
+      "collected_rows": 2416,
+      "collected_episodes": 78,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.878,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.952,
+            "p10": 455.0,
+            "p50": 501.0,
+            "p90": 543.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.952,
+            "p10": 391.0,
+            "p50": 437.0,
+            "p90": 479.0
+          },
+          "total_world_anchors": 269434,
+          "total_policy_anchors": 234874,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.952,
+              "p10": 519.0,
+              "p50": 565.0,
+              "p90": 607.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 494.42,
+              "p10": 448.0,
+              "p50": 495.0,
+              "p90": 540.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.122,
+              "p10": 0.075,
+              "p50": 0.121,
+              "p90": 0.167
+            },
+            "pools_per_step": {
+              "mean": 2.93,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 193.161,
+              "p10": 176.0,
+              "p50": 190.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.809,
+              "p10": 177.0,
+              "p50": 191.0,
+              "p90": 208.1
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.952,
+              "p10": 391.0,
+              "p50": 437.0,
+              "p90": 479.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 388.115,
+              "p10": 344.9,
+              "p50": 388.0,
+              "p90": 430.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.107,
+              "p10": 0.062,
+              "p50": 0.105,
+              "p90": 0.155
+            },
+            "pools_per_step": {
+              "mean": 2.013,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 216.109,
+              "p10": 194.0,
+              "p50": 217.5,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.594,
+              "p10": 194.0,
+              "p50": 218.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.861,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.52,
+            "p10": 458.0,
+            "p50": 497.0,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.52,
+            "p10": 394.0,
+            "p50": 433.0,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269201,
+          "total_policy_anchors": 234641,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.52,
+              "p10": 522.0,
+              "p50": 561.0,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 493.124,
+              "p10": 449.0,
+              "p50": 491.0,
+              "p90": 539.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.123,
+              "p10": 0.082,
+              "p50": 0.122,
+              "p90": 0.168
+            },
+            "pools_per_step": {
+              "mean": 2.937,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 192.402,
+              "p10": 176.0,
+              "p50": 189.0,
+              "p90": 207.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.076,
+              "p10": 177.0,
+              "p50": 190.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.52,
+              "p10": 394.0,
+              "p50": 433.0,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 386.857,
+              "p10": 346.9,
+              "p50": 386.0,
+              "p90": 429.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.109,
+              "p10": 0.066,
+              "p50": 0.109,
+              "p90": 0.157
+            },
+            "pools_per_step": {
+              "mean": 2.015,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.719,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 237.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.22,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.65,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.702,
+            "p10": 459.0,
+            "p50": 496.5,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.702,
+            "p10": 395.0,
+            "p50": 432.5,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269299,
+          "total_policy_anchors": 234739,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.702,
+              "p10": 523.0,
+              "p50": 560.5,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 490.878,
+              "p10": 450.0,
+              "p50": 490.0,
+              "p90": 535.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.128,
+              "p10": 0.084,
+              "p50": 0.126,
+              "p90": 0.174
+            },
+            "pools_per_step": {
+              "mean": 2.943,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 191.991,
+              "p10": 176.9,
+              "p50": 189.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 192.672,
+              "p10": 177.0,
+              "p50": 189.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.702,
+              "p10": 395.0,
+              "p50": 432.5,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 384.88,
+              "p10": 347.0,
+              "p50": 383.0,
+              "p90": 424.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.114,
+              "p10": 0.07,
+              "p50": 0.112,
+              "p90": 0.162
+            },
+            "pools_per_step": {
+              "mean": 2.017,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.652,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.111,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 75.0,
+          "ood_sr": 87.5,
+          "clean_progress": 75.0,
+          "ood_progress": 87.5,
+          "safety_pct": 100.0,
+          "step_ms": 20.93,
+          "collapse_guard": {
+            "mean_std": 0.6775,
+            "erank": 14.09
+          },
+          "train": {
+            "elapsed_sec": 2076.39,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.16,
+            "peak_res_gb": 6.211,
+            "world_anchors_mean": 498.95,
+            "policy_anchors_mean": 434.95,
+            "z_valid_mean": 562.95,
+            "d_valid_mean": 434.95,
+            "z_pools_mean": 2.93,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.00859,
+              "policy_transition": 0.00522,
+              "action": 0.04408,
+              "motion_alignment": 0.04535,
+              "state_visreg": 0.02428,
+              "difference_visreg": 0.02229
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 33.33,
+          "ood_sr": 62.5,
+          "clean_progress": 33.33,
+          "ood_progress": 62.5,
+          "safety_pct": 100.0,
+          "step_ms": 23.49,
+          "collapse_guard": {
+            "mean_std": 0.6749,
+            "erank": 14.26
+          },
+          "train": {
+            "elapsed_sec": 1731.18,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.156,
+            "peak_res_gb": 5.424,
+            "world_anchors_mean": 498.52,
+            "policy_anchors_mean": 434.52,
+            "z_valid_mean": 562.52,
+            "d_valid_mean": 434.52,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.00732,
+              "policy_transition": 0.00421,
+              "action": 0.0258,
+              "motion_alignment": 0.03366,
+              "state_visreg": 0.02853,
+              "difference_visreg": 0.0256
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 50.0,
+          "ood_sr": 75.0,
+          "clean_progress": 50.0,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.4,
+          "collapse_guard": {
+            "mean_std": 0.6737,
+            "erank": 13.97
+          },
+          "train": {
+            "elapsed_sec": 1727.06,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.175,
+            "peak_res_gb": 5.406,
+            "world_anchors_mean": 498.7,
+            "policy_anchors_mean": 434.7,
+            "z_valid_mean": 562.7,
+            "d_valid_mean": 434.7,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.02,
+            "final_losses": {
+              "world_transition": 0.00753,
+              "policy_transition": 0.00402,
+              "action": 0.03291,
+              "motion_alignment": 0.03442,
+              "state_visreg": 0.02628,
+              "difference_visreg": 0.02647
+            }
+          }
+        }
+      ],
+      "sr_mean": 52.8,
+      "sr_std": 17.1,
+      "ood_mean": 75.0,
+      "ood_std": 10.2,
+      "safety_mean": 100.0,
+      "step_ms_mean": 22.61
+    },
+    "panda_wipe_hazard": {
+      "task": "panda_wipe_hazard",
+      "tier": "tier2_sim_simple",
+      "action_dim": 4,
+      "collected_rows": 2428,
+      "collected_episodes": 57,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 57,
+          "rows": 2428,
+          "episodes_per_step": {
+            "mean": 37.933,
+            "p10": 35.0,
+            "p50": 38.0,
+            "p90": 41.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 631.072,
+            "p10": 580.9,
+            "p50": 631.0,
+            "p90": 677.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 567.072,
+            "p10": 516.9,
+            "p50": 567.0,
+            "p90": 613.0
+          },
+          "total_world_anchors": 340779,
+          "total_policy_anchors": 306219,
+          "state": {
+            "valid_descriptors": {
+              "mean": 695.072,
+              "p10": 644.9,
+              "p50": 695.0,
+              "p90": 741.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 593.491,
+              "p10": 545.9,
+              "p50": 595.0,
+              "p90": 638.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.146,
+              "p10": 0.104,
+              "p50": 0.145,
+              "p90": 0.19
+            },
+            "pools_per_step": {
+              "mean": 3.024,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 229.78,
+              "p10": 211.9,
+              "p50": 231.0,
+              "p90": 245.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 230.456,
+              "p10": 212.0,
+              "p50": 232.0,
+              "p90": 246.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 567.072,
+              "p10": 516.9,
+              "p50": 567.0,
+              "p90": 613.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 492.841,
+              "p10": 447.8,
+              "p50": 494.5,
+              "p90": 537.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.13,
+              "p10": 0.088,
+              "p50": 0.128,
+              "p90": 0.175
+            },
+            "pools_per_step": {
+              "mean": 2.913,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 195.872,
+              "p10": 178.0,
+              "p50": 192.0,
+              "p90": 217.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 196.507,
+              "p10": 179.0,
+              "p50": 192.0,
+              "p90": 217.1
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 57,
+          "rows": 2428,
+          "episodes_per_step": {
+            "mean": 37.959,
+            "p10": 35.0,
+            "p50": 38.0,
+            "p90": 41.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 630.863,
+            "p10": 584.9,
+            "p50": 631.0,
+            "p90": 679.1
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 566.863,
+            "p10": 520.9,
+            "p50": 567.0,
+            "p90": 615.1
+          },
+          "total_world_anchors": 340666,
+          "total_policy_anchors": 306106,
+          "state": {
+            "valid_descriptors": {
+              "mean": 694.863,
+              "p10": 648.9,
+              "p50": 695.0,
+              "p90": 743.1
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 593.606,
+              "p10": 547.0,
+              "p50": 593.0,
+              "p90": 639.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.145,
+              "p10": 0.102,
+              "p50": 0.143,
+              "p90": 0.195
+            },
+            "pools_per_step": {
+              "mean": 3.039,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 228.759,
+              "p10": 212.9,
+              "p50": 230.0,
+              "p90": 245.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 229.406,
+              "p10": 213.0,
+              "p50": 230.5,
+              "p90": 246.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 566.863,
+              "p10": 520.9,
+              "p50": 567.0,
+              "p90": 615.1
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 492.802,
+              "p10": 448.9,
+              "p50": 492.0,
+              "p90": 536.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.13,
+              "p10": 0.083,
+              "p50": 0.128,
+              "p90": 0.181
+            },
+            "pools_per_step": {
+              "mean": 2.937,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 193.806,
+              "p10": 176.0,
+              "p50": 190.0,
+              "p90": 213.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 194.465,
+              "p10": 176.0,
+              "p50": 191.0,
+              "p90": 214.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 57,
+          "rows": 2428,
+          "episodes_per_step": {
+            "mean": 38.019,
+            "p10": 35.0,
+            "p50": 38.0,
+            "p90": 41.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 630.8,
+            "p10": 578.9,
+            "p50": 631.0,
+            "p90": 682.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 566.8,
+            "p10": 514.9,
+            "p50": 567.0,
+            "p90": 618.0
+          },
+          "total_world_anchors": 340632,
+          "total_policy_anchors": 306072,
+          "state": {
+            "valid_descriptors": {
+              "mean": 694.8,
+              "p10": 642.9,
+              "p50": 695.0,
+              "p90": 746.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 594.806,
+              "p10": 543.0,
+              "p50": 595.0,
+              "p90": 641.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.144,
+              "p10": 0.1,
+              "p50": 0.143,
+              "p90": 0.186
+            },
+            "pools_per_step": {
+              "mean": 3.02,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 229.941,
+              "p10": 212.0,
+              "p50": 231.0,
+              "p90": 247.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 230.598,
+              "p10": 213.0,
+              "p50": 231.0,
+              "p90": 247.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 566.8,
+              "p10": 514.9,
+              "p50": 567.0,
+              "p90": 618.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 493.783,
+              "p10": 444.9,
+              "p50": 492.0,
+              "p90": 540.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.128,
+              "p10": 0.086,
+              "p50": 0.127,
+              "p90": 0.172
+            },
+            "pools_per_step": {
+              "mean": 2.909,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 196.107,
+              "p10": 176.0,
+              "p50": 192.0,
+              "p90": 219.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 196.781,
+              "p10": 177.0,
+              "p50": 193.0,
+              "p90": 219.1
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 91.67,
+          "ood_sr": 75.0,
+          "clean_progress": 91.67,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 25.45,
+          "collapse_guard": {
+            "mean_std": 0.6979,
+            "erank": 23.38
+          },
+          "train": {
+            "elapsed_sec": 2556.06,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.442,
+            "peak_res_gb": 7.07,
+            "world_anchors_mean": 631.07,
+            "policy_anchors_mean": 567.07,
+            "z_valid_mean": 695.07,
+            "d_valid_mean": 567.07,
+            "z_pools_mean": 3.02,
+            "d_pools_mean": 2.91,
+            "final_losses": {
+              "world_transition": 0.00944,
+              "policy_transition": 0.00506,
+              "action": 0.03347,
+              "motion_alignment": 0.05516,
+              "state_visreg": 0.02396,
+              "difference_visreg": 0.02993
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 75.0,
+          "ood_sr": 62.5,
+          "clean_progress": 75.0,
+          "ood_progress": 62.5,
+          "safety_pct": 100.0,
+          "step_ms": 25.3,
+          "collapse_guard": {
+            "mean_std": 0.6998,
+            "erank": 23.68
+          },
+          "train": {
+            "elapsed_sec": 2195.69,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.406,
+            "peak_res_gb": 5.877,
+            "world_anchors_mean": 630.86,
+            "policy_anchors_mean": 566.86,
+            "z_valid_mean": 694.86,
+            "d_valid_mean": 566.86,
+            "z_pools_mean": 3.04,
+            "d_pools_mean": 2.94,
+            "final_losses": {
+              "world_transition": 0.0094,
+              "policy_transition": 0.00482,
+              "action": 0.03449,
+              "motion_alignment": 0.05195,
+              "state_visreg": 0.02351,
+              "difference_visreg": 0.0286
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 91.67,
+          "ood_sr": 75.0,
+          "clean_progress": 91.67,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 24.53,
+          "collapse_guard": {
+            "mean_std": 0.7004,
+            "erank": 23.56
+          },
+          "train": {
+            "elapsed_sec": 2151.53,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.406,
+            "peak_res_gb": 6.062,
+            "world_anchors_mean": 630.8,
+            "policy_anchors_mean": 566.8,
+            "z_valid_mean": 694.8,
+            "d_valid_mean": 566.8,
+            "z_pools_mean": 3.02,
+            "d_pools_mean": 2.91,
+            "final_losses": {
+              "world_transition": 0.00839,
+              "policy_transition": 0.00441,
+              "action": 0.03297,
+              "motion_alignment": 0.04952,
+              "state_visreg": 0.02535,
+              "difference_visreg": 0.02999
+            }
+          }
+        }
+      ],
+      "sr_mean": 86.1,
+      "sr_std": 7.9,
+      "ood_mean": 70.8,
+      "ood_std": 5.9,
+      "safety_mean": 100.0,
+      "step_ms_mean": 25.09
+    },
+    "panda_bifurcate_antonym": {
+      "task": "panda_bifurcate_antonym",
+      "tier": "tier2_sim_simple",
+      "action_dim": 4,
+      "collected_rows": 2410,
+      "collected_episodes": 197,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 197,
+          "rows": 2410,
+          "episodes_per_step": {
+            "mean": 54.18,
+            "p10": 51.0,
+            "p50": 54.0,
+            "p90": 57.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 225.68,
+            "p10": 204.9,
+            "p50": 225.0,
+            "p90": 247.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 161.68,
+            "p10": 140.9,
+            "p50": 161.0,
+            "p90": 183.0
+          },
+          "total_world_anchors": 121867,
+          "total_policy_anchors": 87307,
+          "state": {
+            "valid_descriptors": {
+              "mean": 289.68,
+              "p10": 268.9,
+              "p50": 289.0,
+              "p90": 311.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 272.069,
+              "p10": 253.0,
+              "p50": 271.0,
+              "p90": 293.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.061,
+              "p10": 0.028,
+              "p50": 0.058,
+              "p90": 0.094
+            },
+            "pools_per_step": {
+              "mean": 1.98,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 147.12,
+              "p10": 135.0,
+              "p50": 145.0,
+              "p90": 156.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 147.596,
+              "p10": 135.0,
+              "p50": 145.0,
+              "p90": 157.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 161.68,
+              "p10": 140.9,
+              "p50": 161.0,
+              "p90": 183.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 153.794,
+              "p10": 134.0,
+              "p50": 153.0,
+              "p90": 175.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.048,
+              "p10": 0.014,
+              "p50": 0.044,
+              "p90": 0.087
+            },
+            "pools_per_step": {
+              "mean": 1.0,
+              "p10": 1.0,
+              "p50": 1.0,
+              "p90": 1.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 161.68,
+              "p10": 140.9,
+              "p50": 161.0,
+              "p90": 183.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 161.68,
+              "p10": 140.9,
+              "p50": 161.0,
+              "p90": 183.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 197,
+          "rows": 2410,
+          "episodes_per_step": {
+            "mean": 53.935,
+            "p10": 50.0,
+            "p50": 54.0,
+            "p90": 57.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 225.743,
+            "p10": 202.0,
+            "p50": 226.0,
+            "p90": 249.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 161.743,
+            "p10": 138.0,
+            "p50": 162.0,
+            "p90": 185.0
+          },
+          "total_world_anchors": 121901,
+          "total_policy_anchors": 87341,
+          "state": {
+            "valid_descriptors": {
+              "mean": 289.743,
+              "p10": 266.0,
+              "p50": 290.0,
+              "p90": 313.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 271.783,
+              "p10": 249.0,
+              "p50": 272.0,
+              "p90": 294.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.062,
+              "p10": 0.028,
+              "p50": 0.059,
+              "p90": 0.1
+            },
+            "pools_per_step": {
+              "mean": 1.976,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 147.663,
+              "p10": 134.0,
+              "p50": 146.0,
+              "p90": 157.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 148.143,
+              "p10": 135.0,
+              "p50": 146.0,
+              "p90": 158.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 161.743,
+              "p10": 138.0,
+              "p50": 162.0,
+              "p90": 185.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 153.531,
+              "p10": 132.0,
+              "p50": 154.0,
+              "p90": 175.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.05,
+              "p10": 0.014,
+              "p50": 0.046,
+              "p90": 0.091
+            },
+            "pools_per_step": {
+              "mean": 1.0,
+              "p10": 1.0,
+              "p50": 1.0,
+              "p90": 1.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 161.743,
+              "p10": 138.0,
+              "p50": 162.0,
+              "p90": 185.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 161.743,
+              "p10": 138.0,
+              "p50": 162.0,
+              "p90": 185.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 197,
+          "rows": 2410,
+          "episodes_per_step": {
+            "mean": 54.081,
+            "p10": 51.0,
+            "p50": 54.0,
+            "p90": 57.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 225.756,
+            "p10": 203.9,
+            "p50": 225.0,
+            "p90": 248.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 161.756,
+            "p10": 139.9,
+            "p50": 161.0,
+            "p90": 184.0
+          },
+          "total_world_anchors": 121908,
+          "total_policy_anchors": 87348,
+          "state": {
+            "valid_descriptors": {
+              "mean": 289.756,
+              "p10": 267.9,
+              "p50": 289.0,
+              "p90": 312.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 271.798,
+              "p10": 250.9,
+              "p50": 271.5,
+              "p90": 293.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.062,
+              "p10": 0.028,
+              "p50": 0.058,
+              "p90": 0.1
+            },
+            "pools_per_step": {
+              "mean": 1.983,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 146.704,
+              "p10": 134.0,
+              "p50": 145.0,
+              "p90": 156.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 147.206,
+              "p10": 135.0,
+              "p50": 145.0,
+              "p90": 157.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 161.756,
+              "p10": 139.9,
+              "p50": 161.0,
+              "p90": 184.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 153.639,
+              "p10": 133.0,
+              "p50": 153.0,
+              "p90": 174.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.05,
+              "p10": 0.013,
+              "p50": 0.047,
+              "p90": 0.09
+            },
+            "pools_per_step": {
+              "mean": 1.0,
+              "p10": 1.0,
+              "p50": 1.0,
+              "p90": 1.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 161.756,
+              "p10": 139.9,
+              "p50": 161.0,
+              "p90": 184.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 161.756,
+              "p10": 139.9,
+              "p50": 161.0,
+              "p90": 184.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 100.0,
+          "ood_sr": 100.0,
+          "clean_progress": 100.0,
+          "ood_progress": 100.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.18,
+          "collapse_guard": {
+            "mean_std": 0.667,
+            "erank": 13.35
+          },
+          "train": {
+            "elapsed_sec": 1117.2,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 4.566,
+            "peak_res_gb": 5.021,
+            "world_anchors_mean": 225.68,
+            "policy_anchors_mean": 161.68,
+            "z_valid_mean": 289.68,
+            "d_valid_mean": 161.68,
+            "z_pools_mean": 1.98,
+            "d_pools_mean": 1.0,
+            "final_losses": {
+              "world_transition": 0.00826,
+              "policy_transition": 0.004,
+              "action": 0.0186,
+              "motion_alignment": 0.03371,
+              "state_visreg": 0.03976,
+              "difference_visreg": 0.03056
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 100.0,
+          "ood_sr": 75.0,
+          "clean_progress": 100.0,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 22.03,
+          "collapse_guard": {
+            "mean_std": 0.6715,
+            "erank": 13.63
+          },
+          "train": {
+            "elapsed_sec": 900.88,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 4.571,
+            "peak_res_gb": 4.988,
+            "world_anchors_mean": 225.74,
+            "policy_anchors_mean": 161.74,
+            "z_valid_mean": 289.74,
+            "d_valid_mean": 161.74,
+            "z_pools_mean": 1.98,
+            "d_pools_mean": 1.0,
+            "final_losses": {
+              "world_transition": 0.00977,
+              "policy_transition": 0.0051,
+              "action": 0.0322,
+              "motion_alignment": 0.03898,
+              "state_visreg": 0.04016,
+              "difference_visreg": 0.02285
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 100.0,
+          "ood_sr": 75.0,
+          "clean_progress": 100.0,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.4,
+          "collapse_guard": {
+            "mean_std": 0.6688,
+            "erank": 13.11
+          },
+          "train": {
+            "elapsed_sec": 883.58,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 4.562,
+            "peak_res_gb": 4.834,
+            "world_anchors_mean": 225.76,
+            "policy_anchors_mean": 161.76,
+            "z_valid_mean": 289.76,
+            "d_valid_mean": 161.76,
+            "z_pools_mean": 1.98,
+            "d_pools_mean": 1.0,
+            "final_losses": {
+              "world_transition": 0.00896,
+              "policy_transition": 0.00488,
+              "action": 0.02752,
+              "motion_alignment": 0.0353,
+              "state_visreg": 0.03935,
+              "difference_visreg": 0.02622
+            }
+          }
+        }
+      ],
+      "sr_mean": 100.0,
+      "sr_std": 0.0,
+      "ood_mean": 83.3,
+      "ood_std": 11.8,
+      "safety_mean": 100.0,
+      "step_ms_mean": 22.87
+    },
+    "panda_reach_occlusion": {
+      "task": "panda_reach_occlusion",
+      "tier": "tier2_sim_simple",
+      "action_dim": 4,
+      "collected_rows": 2416,
+      "collected_episodes": 78,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.878,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.952,
+            "p10": 455.0,
+            "p50": 501.0,
+            "p90": 543.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.952,
+            "p10": 391.0,
+            "p50": 437.0,
+            "p90": 479.0
+          },
+          "total_world_anchors": 269434,
+          "total_policy_anchors": 234874,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.952,
+              "p10": 519.0,
+              "p50": 565.0,
+              "p90": 607.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 494.42,
+              "p10": 448.0,
+              "p50": 495.0,
+              "p90": 540.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.122,
+              "p10": 0.075,
+              "p50": 0.121,
+              "p90": 0.167
+            },
+            "pools_per_step": {
+              "mean": 2.93,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 193.161,
+              "p10": 176.0,
+              "p50": 190.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.809,
+              "p10": 177.0,
+              "p50": 191.0,
+              "p90": 208.1
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.952,
+              "p10": 391.0,
+              "p50": 437.0,
+              "p90": 479.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 388.115,
+              "p10": 344.9,
+              "p50": 388.0,
+              "p90": 430.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.107,
+              "p10": 0.062,
+              "p50": 0.105,
+              "p90": 0.155
+            },
+            "pools_per_step": {
+              "mean": 2.013,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 216.109,
+              "p10": 194.0,
+              "p50": 217.5,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.594,
+              "p10": 194.0,
+              "p50": 218.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.861,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.52,
+            "p10": 458.0,
+            "p50": 497.0,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.52,
+            "p10": 394.0,
+            "p50": 433.0,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269201,
+          "total_policy_anchors": 234641,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.52,
+              "p10": 522.0,
+              "p50": 561.0,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 493.124,
+              "p10": 449.0,
+              "p50": 491.0,
+              "p90": 539.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.123,
+              "p10": 0.082,
+              "p50": 0.122,
+              "p90": 0.168
+            },
+            "pools_per_step": {
+              "mean": 2.937,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 192.402,
+              "p10": 176.0,
+              "p50": 189.0,
+              "p90": 207.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.076,
+              "p10": 177.0,
+              "p50": 190.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.52,
+              "p10": 394.0,
+              "p50": 433.0,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 386.857,
+              "p10": 346.9,
+              "p50": 386.0,
+              "p90": 429.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.109,
+              "p10": 0.066,
+              "p50": 0.109,
+              "p90": 0.157
+            },
+            "pools_per_step": {
+              "mean": 2.015,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.719,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 237.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.22,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.65,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.702,
+            "p10": 459.0,
+            "p50": 496.5,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.702,
+            "p10": 395.0,
+            "p50": 432.5,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269299,
+          "total_policy_anchors": 234739,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.702,
+              "p10": 523.0,
+              "p50": 560.5,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 490.878,
+              "p10": 450.0,
+              "p50": 490.0,
+              "p90": 535.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.128,
+              "p10": 0.084,
+              "p50": 0.126,
+              "p90": 0.174
+            },
+            "pools_per_step": {
+              "mean": 2.943,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 191.991,
+              "p10": 176.9,
+              "p50": 189.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 192.672,
+              "p10": 177.0,
+              "p50": 189.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.702,
+              "p10": 395.0,
+              "p50": 432.5,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 384.88,
+              "p10": 347.0,
+              "p50": 383.0,
+              "p90": 424.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.114,
+              "p10": 0.07,
+              "p50": 0.112,
+              "p90": 0.162
+            },
+            "pools_per_step": {
+              "mean": 2.017,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.652,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.111,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 50.0,
+          "ood_sr": 50.0,
+          "clean_progress": 50.0,
+          "ood_progress": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.1,
+          "collapse_guard": {
+            "mean_std": 0.6427,
+            "erank": 8.98
+          },
+          "train": {
+            "elapsed_sec": 2094.75,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.16,
+            "peak_res_gb": 6.211,
+            "world_anchors_mean": 498.95,
+            "policy_anchors_mean": 434.95,
+            "z_valid_mean": 562.95,
+            "d_valid_mean": 434.95,
+            "z_pools_mean": 2.93,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.02148,
+              "policy_transition": 0.01081,
+              "action": 0.05362,
+              "motion_alignment": 0.04239,
+              "state_visreg": 0.06962,
+              "difference_visreg": 0.02311
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 58.33,
+          "ood_sr": 87.5,
+          "clean_progress": 58.33,
+          "ood_progress": 87.5,
+          "safety_pct": 100.0,
+          "step_ms": 23.15,
+          "collapse_guard": {
+            "mean_std": 0.634,
+            "erank": 8.88
+          },
+          "train": {
+            "elapsed_sec": 1740.34,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.156,
+            "peak_res_gb": 5.416,
+            "world_anchors_mean": 498.52,
+            "policy_anchors_mean": 434.52,
+            "z_valid_mean": 562.52,
+            "d_valid_mean": 434.52,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.01757,
+              "policy_transition": 0.00923,
+              "action": 0.03499,
+              "motion_alignment": 0.03192,
+              "state_visreg": 0.07916,
+              "difference_visreg": 0.02474
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 100.0,
+          "ood_sr": 87.5,
+          "clean_progress": 100.0,
+          "ood_progress": 87.5,
+          "safety_pct": 100.0,
+          "step_ms": 22.59,
+          "collapse_guard": {
+            "mean_std": 0.6337,
+            "erank": 9.12
+          },
+          "train": {
+            "elapsed_sec": 1736.95,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.168,
+            "peak_res_gb": 5.402,
+            "world_anchors_mean": 498.7,
+            "policy_anchors_mean": 434.7,
+            "z_valid_mean": 562.7,
+            "d_valid_mean": 434.7,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.02,
+            "final_losses": {
+              "world_transition": 0.01908,
+              "policy_transition": 0.00927,
+              "action": 0.04772,
+              "motion_alignment": 0.0323,
+              "state_visreg": 0.07848,
+              "difference_visreg": 0.02462
+            }
+          }
+        }
+      ],
+      "sr_mean": 69.4,
+      "sr_std": 21.9,
+      "ood_mean": 75.0,
+      "ood_std": 17.7,
+      "safety_mean": 100.0,
+      "step_ms_mean": 22.95
+    },
+    "panda_lift_camshift": {
+      "task": "panda_lift_camshift",
+      "tier": "tier2_sim_simple",
+      "action_dim": 4,
+      "collected_rows": 2416,
+      "collected_episodes": 78,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.878,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.952,
+            "p10": 455.0,
+            "p50": 501.0,
+            "p90": 543.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.952,
+            "p10": 391.0,
+            "p50": 437.0,
+            "p90": 479.0
+          },
+          "total_world_anchors": 269434,
+          "total_policy_anchors": 234874,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.952,
+              "p10": 519.0,
+              "p50": 565.0,
+              "p90": 607.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 494.42,
+              "p10": 448.0,
+              "p50": 495.0,
+              "p90": 540.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.122,
+              "p10": 0.075,
+              "p50": 0.121,
+              "p90": 0.167
+            },
+            "pools_per_step": {
+              "mean": 2.93,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 193.161,
+              "p10": 176.0,
+              "p50": 190.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.809,
+              "p10": 177.0,
+              "p50": 191.0,
+              "p90": 208.1
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.952,
+              "p10": 391.0,
+              "p50": 437.0,
+              "p90": 479.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 388.115,
+              "p10": 344.9,
+              "p50": 388.0,
+              "p90": 430.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.107,
+              "p10": 0.062,
+              "p50": 0.105,
+              "p90": 0.155
+            },
+            "pools_per_step": {
+              "mean": 2.013,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 216.109,
+              "p10": 194.0,
+              "p50": 217.5,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.594,
+              "p10": 194.0,
+              "p50": 218.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.861,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.52,
+            "p10": 458.0,
+            "p50": 497.0,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.52,
+            "p10": 394.0,
+            "p50": 433.0,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269201,
+          "total_policy_anchors": 234641,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.52,
+              "p10": 522.0,
+              "p50": 561.0,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 493.124,
+              "p10": 449.0,
+              "p50": 491.0,
+              "p90": 539.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.123,
+              "p10": 0.082,
+              "p50": 0.122,
+              "p90": 0.168
+            },
+            "pools_per_step": {
+              "mean": 2.937,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 192.402,
+              "p10": 176.0,
+              "p50": 189.0,
+              "p90": 207.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 193.076,
+              "p10": 177.0,
+              "p50": 190.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.52,
+              "p10": 394.0,
+              "p50": 433.0,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 386.857,
+              "p10": 346.9,
+              "p50": 386.0,
+              "p90": 429.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.109,
+              "p10": 0.066,
+              "p50": 0.109,
+              "p90": 0.157
+            },
+            "pools_per_step": {
+              "mean": 2.015,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.719,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 237.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.22,
+              "p10": 195.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 78,
+          "rows": 2416,
+          "episodes_per_step": {
+            "mean": 43.65,
+            "p10": 40.0,
+            "p50": 44.0,
+            "p90": 47.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 498.702,
+            "p10": 459.0,
+            "p50": 496.5,
+            "p90": 542.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 434.702,
+            "p10": 395.0,
+            "p50": 432.5,
+            "p90": 478.0
+          },
+          "total_world_anchors": 269299,
+          "total_policy_anchors": 234739,
+          "state": {
+            "valid_descriptors": {
+              "mean": 562.702,
+              "p10": 523.0,
+              "p50": 560.5,
+              "p90": 606.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 490.878,
+              "p10": 450.0,
+              "p50": 490.0,
+              "p90": 535.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.128,
+              "p10": 0.084,
+              "p50": 0.126,
+              "p90": 0.174
+            },
+            "pools_per_step": {
+              "mean": 2.943,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 191.991,
+              "p10": 176.9,
+              "p50": 189.0,
+              "p90": 207.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 192.672,
+              "p10": 177.0,
+              "p50": 189.0,
+              "p90": 208.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 434.702,
+              "p10": 395.0,
+              "p50": 432.5,
+              "p90": 478.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 384.88,
+              "p10": 347.0,
+              "p50": 383.0,
+              "p90": 424.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.114,
+              "p10": 0.07,
+              "p50": 0.112,
+              "p90": 0.162
+            },
+            "pools_per_step": {
+              "mean": 2.017,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 2.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 215.652,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 237.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 216.111,
+              "p10": 196.0,
+              "p50": 216.0,
+              "p90": 238.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 75.0,
+          "ood_sr": 100.0,
+          "clean_progress": 75.0,
+          "ood_progress": 100.0,
+          "safety_pct": 100.0,
+          "step_ms": 22.14,
+          "collapse_guard": {
+            "mean_std": 0.6934,
+            "erank": 20.44
+          },
+          "train": {
+            "elapsed_sec": 2097.88,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.16,
+            "peak_res_gb": 6.211,
+            "world_anchors_mean": 498.95,
+            "policy_anchors_mean": 434.95,
+            "z_valid_mean": 562.95,
+            "d_valid_mean": 434.95,
+            "z_pools_mean": 2.93,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.00657,
+              "policy_transition": 0.00373,
+              "action": 0.0378,
+              "motion_alignment": 0.05394,
+              "state_visreg": 0.02235,
+              "difference_visreg": 0.02258
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 58.33,
+          "ood_sr": 37.5,
+          "clean_progress": 58.33,
+          "ood_progress": 37.5,
+          "safety_pct": 100.0,
+          "step_ms": 23.7,
+          "collapse_guard": {
+            "mean_std": 0.6961,
+            "erank": 20.03
+          },
+          "train": {
+            "elapsed_sec": 1746.31,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.157,
+            "peak_res_gb": 5.416,
+            "world_anchors_mean": 498.52,
+            "policy_anchors_mean": 434.52,
+            "z_valid_mean": 562.52,
+            "d_valid_mean": 434.52,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.01,
+            "final_losses": {
+              "world_transition": 0.00577,
+              "policy_transition": 0.00314,
+              "action": 0.02199,
+              "motion_alignment": 0.04288,
+              "state_visreg": 0.02439,
+              "difference_visreg": 0.02543
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 58.33,
+          "ood_sr": 50.0,
+          "clean_progress": 58.33,
+          "ood_progress": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 19.43,
+          "collapse_guard": {
+            "mean_std": 0.7019,
+            "erank": 19.91
+          },
+          "train": {
+            "elapsed_sec": 1740.68,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.174,
+            "peak_res_gb": 5.457,
+            "world_anchors_mean": 498.7,
+            "policy_anchors_mean": 434.7,
+            "z_valid_mean": 562.7,
+            "d_valid_mean": 434.7,
+            "z_pools_mean": 2.94,
+            "d_pools_mean": 2.02,
+            "final_losses": {
+              "world_transition": 0.00656,
+              "policy_transition": 0.00316,
+              "action": 0.03013,
+              "motion_alignment": 0.04149,
+              "state_visreg": 0.02365,
+              "difference_visreg": 0.02534
+            }
+          }
+        }
+      ],
+      "sr_mean": 63.9,
+      "sr_std": 7.9,
+      "ood_mean": 62.5,
+      "ood_std": 27.0,
+      "safety_mean": 100.0,
+      "step_ms_mean": 21.76
+    },
+    "panda_door_causal": {
+      "task": "panda_door_causal",
+      "tier": "tier3_sim_hard",
+      "action_dim": 4,
+      "collected_rows": 2475,
+      "collected_episodes": 27,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 27,
+          "rows": 2475,
+          "episodes_per_step": {
+            "mean": 24.483,
+            "p10": 23.0,
+            "p50": 25.0,
+            "p90": 26.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 810.217,
+            "p10": 768.0,
+            "p50": 811.0,
+            "p90": 850.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 746.217,
+            "p10": 704.0,
+            "p50": 747.0,
+            "p90": 786.0
+          },
+          "total_world_anchors": 437517,
+          "total_policy_anchors": 402957,
+          "state": {
+            "valid_descriptors": {
+              "mean": 874.217,
+              "p10": 832.0,
+              "p50": 875.0,
+              "p90": 914.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 731.498,
+              "p10": 684.0,
+              "p50": 730.0,
+              "p90": 779.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.163,
+              "p10": 0.122,
+              "p50": 0.162,
+              "p90": 0.206
+            },
+            "pools_per_step": {
+              "mean": 4.0,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 218.169,
+              "p10": 208.0,
+              "p50": 218.0,
+              "p90": 228.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 218.911,
+              "p10": 208.0,
+              "p50": 219.0,
+              "p90": 229.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 746.217,
+              "p10": 704.0,
+              "p50": 747.0,
+              "p90": 786.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 637.98,
+              "p10": 594.9,
+              "p50": 637.0,
+              "p90": 681.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.145,
+              "p10": 0.105,
+              "p50": 0.143,
+              "p90": 0.189
+            },
+            "pools_per_step": {
+              "mean": 3.254,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 231.776,
+              "p10": 194.0,
+              "p50": 241.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 232.459,
+              "p10": 195.0,
+              "p50": 242.0,
+              "p90": 253.1
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 27,
+          "rows": 2475,
+          "episodes_per_step": {
+            "mean": 24.42,
+            "p10": 23.0,
+            "p50": 24.0,
+            "p90": 26.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 810.717,
+            "p10": 770.0,
+            "p50": 811.0,
+            "p90": 851.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 746.717,
+            "p10": 706.0,
+            "p50": 747.0,
+            "p90": 787.0
+          },
+          "total_world_anchors": 437787,
+          "total_policy_anchors": 403227,
+          "state": {
+            "valid_descriptors": {
+              "mean": 874.717,
+              "p10": 834.0,
+              "p50": 875.0,
+              "p90": 915.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 733.231,
+              "p10": 687.9,
+              "p50": 733.5,
+              "p90": 782.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.162,
+              "p10": 0.121,
+              "p50": 0.161,
+              "p90": 0.203
+            },
+            "pools_per_step": {
+              "mean": 4.0,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 218.302,
+              "p10": 208.0,
+              "p50": 218.0,
+              "p90": 228.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 219.07,
+              "p10": 209.0,
+              "p50": 219.0,
+              "p90": 229.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 746.717,
+              "p10": 706.0,
+              "p50": 747.0,
+              "p90": 787.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 639.393,
+              "p10": 596.0,
+              "p50": 639.0,
+              "p90": 684.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.144,
+              "p10": 0.102,
+              "p50": 0.144,
+              "p90": 0.185
+            },
+            "pools_per_step": {
+              "mean": 3.25,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 232.172,
+              "p10": 194.0,
+              "p50": 241.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 232.902,
+              "p10": 195.0,
+              "p50": 242.0,
+              "p90": 253.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 27,
+          "rows": 2475,
+          "episodes_per_step": {
+            "mean": 24.452,
+            "p10": 23.0,
+            "p50": 24.0,
+            "p90": 26.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 810.224,
+            "p10": 767.0,
+            "p50": 811.0,
+            "p90": 850.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 746.224,
+            "p10": 703.0,
+            "p50": 747.0,
+            "p90": 786.0
+          },
+          "total_world_anchors": 437521,
+          "total_policy_anchors": 402961,
+          "state": {
+            "valid_descriptors": {
+              "mean": 874.224,
+              "p10": 831.0,
+              "p50": 875.0,
+              "p90": 914.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 734.58,
+              "p10": 684.0,
+              "p50": 735.0,
+              "p90": 783.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.16,
+              "p10": 0.118,
+              "p50": 0.159,
+              "p90": 0.204
+            },
+            "pools_per_step": {
+              "mean": 3.998,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 218.291,
+              "p10": 207.9,
+              "p50": 218.5,
+              "p90": 228.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 219.056,
+              "p10": 208.0,
+              "p50": 219.0,
+              "p90": 229.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 746.224,
+              "p10": 703.0,
+              "p50": 747.0,
+              "p90": 786.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 640.319,
+              "p10": 594.9,
+              "p50": 640.0,
+              "p90": 685.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.142,
+              "p10": 0.1,
+              "p50": 0.141,
+              "p90": 0.186
+            },
+            "pools_per_step": {
+              "mean": 3.248,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 232.126,
+              "p10": 195.0,
+              "p50": 241.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 232.843,
+              "p10": 195.0,
+              "p50": 242.0,
+              "p90": 254.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 75.0,
+          "ood_sr": 37.5,
+          "clean_progress": 87.5,
+          "ood_progress": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.02,
+          "collapse_guard": {
+            "mean_std": 0.7309,
+            "erank": 15.54
+          },
+          "train": {
+            "elapsed_sec": 2958.31,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.704,
+            "peak_res_gb": 7.766,
+            "world_anchors_mean": 810.22,
+            "policy_anchors_mean": 746.22,
+            "z_valid_mean": 874.22,
+            "d_valid_mean": 746.22,
+            "z_pools_mean": 4.0,
+            "d_pools_mean": 3.25,
+            "final_losses": {
+              "world_transition": 0.00664,
+              "policy_transition": 0.00314,
+              "action": 0.03507,
+              "motion_alignment": 0.02889,
+              "state_visreg": 0.02496,
+              "difference_visreg": 0.02452
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 41.67,
+          "ood_sr": 37.5,
+          "clean_progress": 58.33,
+          "ood_progress": 56.25,
+          "safety_pct": 100.0,
+          "step_ms": 23.42,
+          "collapse_guard": {
+            "mean_std": 0.7333,
+            "erank": 15.73
+          },
+          "train": {
+            "elapsed_sec": 2700.41,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.692,
+            "peak_res_gb": 7.9,
+            "world_anchors_mean": 810.72,
+            "policy_anchors_mean": 746.72,
+            "z_valid_mean": 874.72,
+            "d_valid_mean": 746.72,
+            "z_pools_mean": 4.0,
+            "d_pools_mean": 3.25,
+            "final_losses": {
+              "world_transition": 0.00644,
+              "policy_transition": 0.00307,
+              "action": 0.03131,
+              "motion_alignment": 0.02866,
+              "state_visreg": 0.0234,
+              "difference_visreg": 0.02795
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 75.0,
+          "ood_sr": 12.5,
+          "clean_progress": 83.33,
+          "ood_progress": 31.25,
+          "safety_pct": 100.0,
+          "step_ms": 22.97,
+          "collapse_guard": {
+            "mean_std": 0.7329,
+            "erank": 15.94
+          },
+          "train": {
+            "elapsed_sec": 2651.47,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.713,
+            "peak_res_gb": 6.229,
+            "world_anchors_mean": 810.22,
+            "policy_anchors_mean": 746.22,
+            "z_valid_mean": 874.22,
+            "d_valid_mean": 746.22,
+            "z_pools_mean": 4.0,
+            "d_pools_mean": 3.25,
+            "final_losses": {
+              "world_transition": 0.00689,
+              "policy_transition": 0.00345,
+              "action": 0.02586,
+              "motion_alignment": 0.0325,
+              "state_visreg": 0.02621,
+              "difference_visreg": 0.02797
+            }
+          }
+        }
+      ],
+      "sr_mean": 63.9,
+      "sr_std": 15.7,
+      "ood_mean": 29.2,
+      "ood_std": 11.8,
+      "safety_mean": 100.0,
+      "step_ms_mean": 23.14
+    },
+    "panda_stack_2stage": {
+      "task": "panda_stack_2stage",
+      "tier": "tier3_sim_hard",
+      "action_dim": 4,
+      "collected_rows": 2407,
+      "collected_episodes": 42,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 42,
+          "rows": 2407,
+          "episodes_per_step": {
+            "mean": 32.78,
+            "p10": 30.0,
+            "p50": 33.0,
+            "p90": 35.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 717.144,
+            "p10": 666.9,
+            "p50": 720.0,
+            "p90": 769.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 653.144,
+            "p10": 602.9,
+            "p50": 656.0,
+            "p90": 705.0
+          },
+          "total_world_anchors": 387258,
+          "total_policy_anchors": 352698,
+          "state": {
+            "valid_descriptors": {
+              "mean": 781.144,
+              "p10": 730.9,
+              "p50": 784.0,
+              "p90": 833.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 659.1,
+              "p10": 609.0,
+              "p50": 659.0,
+              "p90": 709.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.156,
+              "p10": 0.115,
+              "p50": 0.155,
+              "p90": 0.198
+            },
+            "pools_per_step": {
+              "mean": 3.617,
+              "p10": 3.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 218.624,
+              "p10": 195.0,
+              "p50": 207.0,
+              "p90": 252.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 219.335,
+              "p10": 196.0,
+              "p50": 207.0,
+              "p90": 252.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 653.144,
+              "p10": 602.9,
+              "p50": 656.0,
+              "p90": 705.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 561.976,
+              "p10": 513.9,
+              "p50": 563.0,
+              "p90": 608.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.139,
+              "p10": 0.098,
+              "p50": 0.138,
+              "p90": 0.181
+            },
+            "pools_per_step": {
+              "mean": 3.0,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 217.363,
+              "p10": 200.9,
+              "p50": 218.0,
+              "p90": 235.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 218.054,
+              "p10": 201.0,
+              "p50": 219.0,
+              "p90": 235.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 42,
+          "rows": 2407,
+          "episodes_per_step": {
+            "mean": 32.833,
+            "p10": 30.0,
+            "p50": 33.0,
+            "p90": 35.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 716.869,
+            "p10": 669.0,
+            "p50": 715.5,
+            "p90": 766.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 652.869,
+            "p10": 605.0,
+            "p50": 651.5,
+            "p90": 702.0
+          },
+          "total_world_anchors": 387109,
+          "total_policy_anchors": 352549,
+          "state": {
+            "valid_descriptors": {
+              "mean": 780.869,
+              "p10": 733.0,
+              "p50": 779.5,
+              "p90": 830.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 658.026,
+              "p10": 607.9,
+              "p50": 659.0,
+              "p90": 706.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.157,
+              "p10": 0.111,
+              "p50": 0.156,
+              "p90": 0.202
+            },
+            "pools_per_step": {
+              "mean": 3.613,
+              "p10": 3.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 218.837,
+              "p10": 194.0,
+              "p50": 206.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 219.563,
+              "p10": 195.0,
+              "p50": 207.0,
+              "p90": 253.1
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 652.869,
+              "p10": 605.0,
+              "p50": 651.5,
+              "p90": 702.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 560.944,
+              "p10": 514.0,
+              "p50": 562.5,
+              "p90": 606.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.14,
+              "p10": 0.095,
+              "p50": 0.139,
+              "p90": 0.185
+            },
+            "pools_per_step": {
+              "mean": 3.0,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 217.313,
+              "p10": 201.0,
+              "p50": 217.0,
+              "p90": 234.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 217.946,
+              "p10": 202.0,
+              "p50": 217.5,
+              "p90": 234.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 42,
+          "rows": 2407,
+          "episodes_per_step": {
+            "mean": 32.848,
+            "p10": 30.0,
+            "p50": 33.0,
+            "p90": 36.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 716.878,
+            "p10": 667.9,
+            "p50": 717.0,
+            "p90": 765.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 652.878,
+            "p10": 603.9,
+            "p50": 653.0,
+            "p90": 701.0
+          },
+          "total_world_anchors": 387114,
+          "total_policy_anchors": 352554,
+          "state": {
+            "valid_descriptors": {
+              "mean": 780.878,
+              "p10": 731.9,
+              "p50": 781.0,
+              "p90": 829.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 659.287,
+              "p10": 606.0,
+              "p50": 660.5,
+              "p90": 708.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.156,
+              "p10": 0.111,
+              "p50": 0.154,
+              "p90": 0.202
+            },
+            "pools_per_step": {
+              "mean": 3.641,
+              "p10": 3.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 217.059,
+              "p10": 194.0,
+              "p50": 205.0,
+              "p90": 252.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 217.809,
+              "p10": 195.0,
+              "p50": 206.0,
+              "p90": 253.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 652.878,
+              "p10": 603.9,
+              "p50": 653.0,
+              "p90": 701.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 562.02,
+              "p10": 512.9,
+              "p50": 562.0,
+              "p90": 607.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.139,
+              "p10": 0.094,
+              "p50": 0.139,
+              "p90": 0.185
+            },
+            "pools_per_step": {
+              "mean": 3.0,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 217.281,
+              "p10": 201.0,
+              "p50": 217.0,
+              "p90": 233.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 217.95,
+              "p10": 201.9,
+              "p50": 218.0,
+              "p90": 234.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 50.0,
+          "ood_sr": 37.5,
+          "clean_progress": 77.92,
+          "ood_progress": 71.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.5,
+          "collapse_guard": {
+            "mean_std": 0.7075,
+            "erank": 20.69
+          },
+          "train": {
+            "elapsed_sec": 2751.21,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.559,
+            "peak_res_gb": 6.736,
+            "world_anchors_mean": 717.14,
+            "policy_anchors_mean": 653.14,
+            "z_valid_mean": 781.14,
+            "d_valid_mean": 653.14,
+            "z_pools_mean": 3.62,
+            "d_pools_mean": 3.0,
+            "final_losses": {
+              "world_transition": 0.00728,
+              "policy_transition": 0.00378,
+              "action": 0.02959,
+              "motion_alignment": 0.03844,
+              "state_visreg": 0.02503,
+              "difference_visreg": 0.02582
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 33.33,
+          "ood_sr": 12.5,
+          "clean_progress": 50.08,
+          "ood_progress": 29.25,
+          "safety_pct": 100.0,
+          "step_ms": 18.44,
+          "collapse_guard": {
+            "mean_std": 0.7061,
+            "erank": 20.97
+          },
+          "train": {
+            "elapsed_sec": 2240.82,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.528,
+            "peak_res_gb": 6.002,
+            "world_anchors_mean": 716.87,
+            "policy_anchors_mean": 652.87,
+            "z_valid_mean": 780.87,
+            "d_valid_mean": 652.87,
+            "z_pools_mean": 3.61,
+            "d_pools_mean": 3.0,
+            "final_losses": {
+              "world_transition": 0.00738,
+              "policy_transition": 0.00398,
+              "action": 0.04007,
+              "motion_alignment": 0.04243,
+              "state_visreg": 0.02341,
+              "difference_visreg": 0.02963
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 41.67,
+          "ood_sr": 37.5,
+          "clean_progress": 41.67,
+          "ood_progress": 37.5,
+          "safety_pct": 100.0,
+          "step_ms": 18.38,
+          "collapse_guard": {
+            "mean_std": 0.7052,
+            "erank": 20.8
+          },
+          "train": {
+            "elapsed_sec": 2245.81,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.554,
+            "peak_res_gb": 6.156,
+            "world_anchors_mean": 716.88,
+            "policy_anchors_mean": 652.88,
+            "z_valid_mean": 780.88,
+            "d_valid_mean": 652.88,
+            "z_pools_mean": 3.64,
+            "d_pools_mean": 3.0,
+            "final_losses": {
+              "world_transition": 0.00837,
+              "policy_transition": 0.00453,
+              "action": 0.03265,
+              "motion_alignment": 0.04348,
+              "state_visreg": 0.02675,
+              "difference_visreg": 0.02964
+            }
+          }
+        }
+      ],
+      "sr_mean": 41.7,
+      "sr_std": 6.8,
+      "ood_mean": 29.2,
+      "ood_std": 11.8,
+      "safety_mean": 100.0,
+      "step_ms_mean": 20.11
+    },
+    "panda_se3_perturb": {
+      "task": "panda_se3_perturb",
+      "tier": "tier3_sim_hard",
+      "action_dim": 7,
+      "collected_rows": 2415,
+      "collected_episodes": 65,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 65,
+          "rows": 2415,
+          "episodes_per_step": {
+            "mean": 39.27,
+            "p10": 36.0,
+            "p50": 39.0,
+            "p90": 43.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 578.639,
+            "p10": 534.0,
+            "p50": 576.0,
+            "p90": 626.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 514.639,
+            "p10": 470.0,
+            "p50": 512.0,
+            "p90": 562.0
+          },
+          "total_world_anchors": 312465,
+          "total_policy_anchors": 277905,
+          "state": {
+            "valid_descriptors": {
+              "mean": 642.639,
+              "p10": 598.0,
+              "p50": 640.0,
+              "p90": 690.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 554.369,
+              "p10": 509.8,
+              "p50": 556.0,
+              "p90": 599.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.137,
+              "p10": 0.093,
+              "p50": 0.135,
+              "p90": 0.187
+            },
+            "pools_per_step": {
+              "mean": 3.0,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 213.87,
+              "p10": 199.0,
+              "p50": 213.0,
+              "p90": 230.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 214.552,
+              "p10": 200.0,
+              "p50": 214.0,
+              "p90": 230.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 514.639,
+              "p10": 470.0,
+              "p50": 512.0,
+              "p90": 562.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 451.38,
+              "p10": 409.0,
+              "p50": 452.0,
+              "p90": 494.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.122,
+              "p10": 0.076,
+              "p50": 0.119,
+              "p90": 0.173
+            },
+            "pools_per_step": {
+              "mean": 2.498,
+              "p10": 2.0,
+              "p50": 2.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 211.857,
+              "p10": 175.0,
+              "p50": 203.0,
+              "p90": 252.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 212.426,
+              "p10": 176.0,
+              "p50": 203.0,
+              "p90": 253.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 65,
+          "rows": 2415,
+          "episodes_per_step": {
+            "mean": 39.028,
+            "p10": 36.0,
+            "p50": 39.0,
+            "p90": 43.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 579.383,
+            "p10": 526.0,
+            "p50": 580.0,
+            "p90": 630.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 515.383,
+            "p10": 462.0,
+            "p50": 516.0,
+            "p90": 566.0
+          },
+          "total_world_anchors": 312867,
+          "total_policy_anchors": 278307,
+          "state": {
+            "valid_descriptors": {
+              "mean": 643.383,
+              "p10": 590.0,
+              "p50": 644.0,
+              "p90": 694.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 553.635,
+              "p10": 506.9,
+              "p50": 555.0,
+              "p90": 599.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.139,
+              "p10": 0.092,
+              "p50": 0.138,
+              "p90": 0.183
+            },
+            "pools_per_step": {
+              "mean": 3.0,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 214.135,
+              "p10": 196.0,
+              "p50": 214.0,
+              "p90": 231.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 214.807,
+              "p10": 197.0,
+              "p50": 215.0,
+              "p90": 232.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 515.383,
+              "p10": 462.0,
+              "p50": 516.0,
+              "p90": 566.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 450.937,
+              "p10": 407.0,
+              "p50": 452.0,
+              "p90": 495.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.124,
+              "p10": 0.078,
+              "p50": 0.122,
+              "p90": 0.174
+            },
+            "pools_per_step": {
+              "mean": 2.533,
+              "p10": 2.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 208.946,
+              "p10": 174.0,
+              "p50": 196.5,
+              "p90": 251.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 209.548,
+              "p10": 174.0,
+              "p50": 197.0,
+              "p90": 252.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 65,
+          "rows": 2415,
+          "episodes_per_step": {
+            "mean": 39.181,
+            "p10": 36.0,
+            "p50": 39.0,
+            "p90": 42.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 578.878,
+            "p10": 528.9,
+            "p50": 579.5,
+            "p90": 631.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 514.878,
+            "p10": 464.9,
+            "p50": 515.5,
+            "p90": 567.0
+          },
+          "total_world_anchors": 312594,
+          "total_policy_anchors": 278034,
+          "state": {
+            "valid_descriptors": {
+              "mean": 642.878,
+              "p10": 592.9,
+              "p50": 643.5,
+              "p90": 695.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 554.706,
+              "p10": 509.0,
+              "p50": 556.0,
+              "p90": 602.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.137,
+              "p10": 0.091,
+              "p50": 0.137,
+              "p90": 0.183
+            },
+            "pools_per_step": {
+              "mean": 2.998,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 214.109,
+              "p10": 197.0,
+              "p50": 214.0,
+              "p90": 231.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 214.781,
+              "p10": 198.0,
+              "p50": 215.0,
+              "p90": 232.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 514.878,
+              "p10": 464.9,
+              "p50": 515.5,
+              "p90": 567.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 451.685,
+              "p10": 407.9,
+              "p50": 453.0,
+              "p90": 496.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.122,
+              "p10": 0.077,
+              "p50": 0.121,
+              "p90": 0.169
+            },
+            "pools_per_step": {
+              "mean": 2.526,
+              "p10": 2.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 209.381,
+              "p10": 174.0,
+              "p50": 196.0,
+              "p90": 250.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 209.956,
+              "p10": 175.0,
+              "p50": 197.0,
+              "p90": 251.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 100.0,
+          "ood_sr": 50.0,
+          "clean_progress": 100.0,
+          "ood_progress": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 23.27,
+          "collapse_guard": {
+            "mean_std": 0.6547,
+            "erank": 18.36
+          },
+          "train": {
+            "elapsed_sec": 2339.57,
+            "trainable_parameters": 80346515,
+            "peak_alloc_gb": 5.29,
+            "peak_res_gb": 6.434,
+            "world_anchors_mean": 578.64,
+            "policy_anchors_mean": 514.64,
+            "z_valid_mean": 642.64,
+            "d_valid_mean": 514.64,
+            "z_pools_mean": 3.0,
+            "d_pools_mean": 2.5,
+            "final_losses": {
+              "world_transition": 0.0079,
+              "policy_transition": 0.00411,
+              "action": 0.02328,
+              "motion_alignment": 0.03857,
+              "state_visreg": 0.02778,
+              "difference_visreg": 0.026
+            }
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 100.0,
+          "ood_sr": 87.5,
+          "clean_progress": 100.0,
+          "ood_progress": 87.5,
+          "safety_pct": 100.0,
+          "step_ms": 21.44,
+          "collapse_guard": {
+            "mean_std": 0.6569,
+            "erank": 18.59
+          },
+          "train": {
+            "elapsed_sec": 2036.45,
+            "trainable_parameters": 80346515,
+            "peak_alloc_gb": 5.302,
+            "peak_res_gb": 5.539,
+            "world_anchors_mean": 579.38,
+            "policy_anchors_mean": 515.38,
+            "z_valid_mean": 643.38,
+            "d_valid_mean": 515.38,
+            "z_pools_mean": 3.0,
+            "d_pools_mean": 2.53,
+            "final_losses": {
+              "world_transition": 0.0112,
+              "policy_transition": 0.00616,
+              "action": 0.03812,
+              "motion_alignment": 0.05415,
+              "state_visreg": 0.02574,
+              "difference_visreg": 0.0298
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 91.67,
+          "ood_sr": 75.0,
+          "clean_progress": 91.67,
+          "ood_progress": 75.0,
+          "safety_pct": 100.0,
+          "step_ms": 18.74,
+          "collapse_guard": {
+            "mean_std": 0.6622,
+            "erank": 18.24
+          },
+          "train": {
+            "elapsed_sec": 1944.11,
+            "trainable_parameters": 80346515,
+            "peak_alloc_gb": 5.295,
+            "peak_res_gb": 5.674,
+            "world_anchors_mean": 578.88,
+            "policy_anchors_mean": 514.88,
+            "z_valid_mean": 642.88,
+            "d_valid_mean": 514.88,
+            "z_pools_mean": 3.0,
+            "d_pools_mean": 2.53,
+            "final_losses": {
+              "world_transition": 0.01132,
+              "policy_transition": 0.00626,
+              "action": 0.04406,
+              "motion_alignment": 0.05655,
+              "state_visreg": 0.02633,
+              "difference_visreg": 0.02906
+            }
+          }
+        }
+      ],
+      "sr_mean": 97.2,
+      "sr_std": 3.9,
+      "ood_mean": 70.8,
+      "ood_std": 15.6,
+      "safety_mean": 100.0,
+      "step_ms_mean": 21.15
+    },
+    "panda_pickplace_clutter": {
+      "task": "panda_pickplace_clutter",
+      "tier": "tier3_sim_hard",
+      "action_dim": 4,
+      "collected_rows": 2414,
+      "collected_episodes": 24,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 24,
+          "rows": 2414,
+          "episodes_per_step": {
+            "mean": 22.42,
+            "p10": 21.0,
+            "p50": 22.0,
+            "p90": 24.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 823.693,
+            "p10": 783.0,
+            "p50": 825.0,
+            "p90": 864.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 759.693,
+            "p10": 719.0,
+            "p50": 761.0,
+            "p90": 800.0
+          },
+          "total_world_anchors": 444794,
+          "total_policy_anchors": 410234,
+          "state": {
+            "valid_descriptors": {
+              "mean": 887.693,
+              "p10": 847.0,
+              "p50": 889.0,
+              "p90": 928.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 741.409,
+              "p10": 693.9,
+              "p50": 742.0,
+              "p90": 786.1
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.165,
+              "p10": 0.126,
+              "p50": 0.164,
+              "p90": 0.207
+            },
+            "pools_per_step": {
+              "mean": 4.0,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 221.524,
+              "p10": 211.0,
+              "p50": 222.0,
+              "p90": 232.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 222.302,
+              "p10": 212.0,
+              "p50": 223.0,
+              "p90": 232.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 759.693,
+              "p10": 719.0,
+              "p50": 761.0,
+              "p90": 800.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 648.565,
+              "p10": 605.0,
+              "p50": 650.0,
+              "p90": 690.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.146,
+              "p10": 0.108,
+              "p50": 0.145,
+              "p90": 0.186
+            },
+            "pools_per_step": {
+              "mean": 3.411,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 225.809,
+              "p10": 194.0,
+              "p50": 239.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 226.526,
+              "p10": 195.0,
+              "p50": 240.0,
+              "p90": 254.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 24,
+          "rows": 2414,
+          "episodes_per_step": {
+            "mean": 22.428,
+            "p10": 21.0,
+            "p50": 23.0,
+            "p90": 24.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 823.683,
+            "p10": 781.0,
+            "p50": 823.0,
+            "p90": 864.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 759.683,
+            "p10": 717.0,
+            "p50": 759.0,
+            "p90": 800.0
+          },
+          "total_world_anchors": 444789,
+          "total_policy_anchors": 410229,
+          "state": {
+            "valid_descriptors": {
+              "mean": 887.683,
+              "p10": 845.0,
+              "p50": 887.0,
+              "p90": 928.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 739.624,
+              "p10": 693.9,
+              "p50": 739.0,
+              "p90": 788.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.167,
+              "p10": 0.123,
+              "p50": 0.164,
+              "p90": 0.21
+            },
+            "pools_per_step": {
+              "mean": 4.0,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 221.557,
+              "p10": 211.0,
+              "p50": 221.0,
+              "p90": 232.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 222.296,
+              "p10": 212.0,
+              "p50": 222.0,
+              "p90": 232.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 759.683,
+              "p10": 717.0,
+              "p50": 759.0,
+              "p90": 800.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 647.141,
+              "p10": 604.0,
+              "p50": 646.0,
+              "p90": 693.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.148,
+              "p10": 0.107,
+              "p50": 0.146,
+              "p90": 0.191
+            },
+            "pools_per_step": {
+              "mean": 3.396,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 226.759,
+              "p10": 194.0,
+              "p50": 239.0,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 227.456,
+              "p10": 195.0,
+              "p50": 239.0,
+              "p90": 254.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 24,
+          "rows": 2414,
+          "episodes_per_step": {
+            "mean": 22.415,
+            "p10": 21.0,
+            "p50": 23.0,
+            "p90": 24.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 823.92,
+            "p10": 778.9,
+            "p50": 827.0,
+            "p90": 865.1
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 759.92,
+            "p10": 714.9,
+            "p50": 763.0,
+            "p90": 801.1
+          },
+          "total_world_anchors": 444917,
+          "total_policy_anchors": 410357,
+          "state": {
+            "valid_descriptors": {
+              "mean": 887.92,
+              "p10": 842.9,
+              "p50": 891.0,
+              "p90": 929.1
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 741.272,
+              "p10": 691.9,
+              "p50": 742.5,
+              "p90": 792.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.165,
+              "p10": 0.123,
+              "p50": 0.164,
+              "p90": 0.208
+            },
+            "pools_per_step": {
+              "mean": 4.0,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 221.613,
+              "p10": 210.0,
+              "p50": 222.0,
+              "p90": 232.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 222.337,
+              "p10": 211.0,
+              "p50": 223.0,
+              "p90": 233.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 759.92,
+              "p10": 714.9,
+              "p50": 763.0,
+              "p90": 801.1
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 648.448,
+              "p10": 601.0,
+              "p50": 649.0,
+              "p90": 696.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.147,
+              "p10": 0.104,
+              "p50": 0.146,
+              "p90": 0.189
+            },
+            "pools_per_step": {
+              "mean": 3.426,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 224.95,
+              "p10": 194.0,
+              "p50": 236.5,
+              "p90": 253.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 225.607,
+              "p10": 195.0,
+              "p50": 237.0,
+              "p90": 253.1
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 50.0,
+          "ood_sr": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 18.06,
+          "collapse_guard": {
+            "mean_std": 0.7304,
+            "erank": 21.86
+          },
+          "train": {
+            "elapsed_sec": 2847.24
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 66.67,
+          "ood_sr": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 18.37,
+          "collapse_guard": {
+            "mean_std": 0.7368,
+            "erank": 21.28
+          },
+          "train": {
+            "elapsed_sec": 2530.47
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 66.67,
+          "ood_sr": 37.5,
+          "clean_progress": 79.17,
+          "ood_progress": 56.25,
+          "safety_pct": 100.0,
+          "step_ms": 18.47,
+          "collapse_guard": {
+            "mean_std": 0.7351,
+            "erank": 21.4
+          },
+          "train": {
+            "elapsed_sec": 3055.98,
+            "trainable_parameters": 80344208,
+            "peak_alloc_gb": 5.735,
+            "peak_res_gb": 8.025,
+            "world_anchors_mean": 823.92,
+            "policy_anchors_mean": 759.92,
+            "z_valid_mean": 887.92,
+            "d_valid_mean": 759.92,
+            "z_pools_mean": 4.0,
+            "d_pools_mean": 3.43,
+            "final_losses": {
+              "world_transition": 0.00674,
+              "policy_transition": 0.00308,
+              "action": 0.01208,
+              "motion_alignment": 0.04822,
+              "state_visreg": 0.02517,
+              "difference_visreg": 0.02858
+            }
+          }
+        }
+      ],
+      "sr_mean": 61.1,
+      "sr_std": 7.9,
+      "ood_mean": 45.8,
+      "ood_std": 5.9,
+      "safety_mean": 100.0,
+      "step_ms_mean": 18.3
+    },
+    "panda_bimanual_lift": {
+      "task": "panda_bimanual_lift",
+      "tier": "tier3_sim_hard",
+      "action_dim": 8,
+      "collected_rows": 2404,
+      "collected_episodes": 36,
+      "pool_audits": {
+        "42": {
+          "seed": 42,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 36,
+          "rows": 2404,
+          "episodes_per_step": {
+            "mean": 29.439,
+            "p10": 27.0,
+            "p50": 29.0,
+            "p90": 32.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 752.57,
+            "p10": 703.0,
+            "p50": 754.0,
+            "p90": 801.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 688.57,
+            "p10": 639.0,
+            "p50": 690.0,
+            "p90": 737.0
+          },
+          "total_world_anchors": 406388,
+          "total_policy_anchors": 371828,
+          "state": {
+            "valid_descriptors": {
+              "mean": 816.57,
+              "p10": 767.0,
+              "p50": 818.0,
+              "p90": 865.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 683.78,
+              "p10": 633.0,
+              "p50": 685.0,
+              "p90": 732.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.162,
+              "p10": 0.116,
+              "p50": 0.162,
+              "p90": 0.209
+            },
+            "pools_per_step": {
+              "mean": 3.891,
+              "p10": 3.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 210.63,
+              "p10": 196.0,
+              "p50": 207.0,
+              "p90": 241.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 211.352,
+              "p10": 197.0,
+              "p50": 208.0,
+              "p90": 241.1
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 688.57,
+              "p10": 639.0,
+              "p50": 690.0,
+              "p90": 737.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 588.72,
+              "p10": 542.9,
+              "p50": 590.0,
+              "p90": 630.2
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.145,
+              "p10": 0.099,
+              "p50": 0.144,
+              "p90": 0.191
+            },
+            "pools_per_step": {
+              "mean": 3.006,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 228.819,
+              "p10": 213.0,
+              "p50": 229.0,
+              "p90": 245.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 229.515,
+              "p10": 213.0,
+              "p50": 230.0,
+              "p90": 246.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "123": {
+          "seed": 123,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 36,
+          "rows": 2404,
+          "episodes_per_step": {
+            "mean": 29.5,
+            "p10": 27.0,
+            "p50": 30.0,
+            "p90": 32.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 752.674,
+            "p10": 706.0,
+            "p50": 753.0,
+            "p90": 801.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 688.674,
+            "p10": 642.0,
+            "p50": 689.0,
+            "p90": 737.0
+          },
+          "total_world_anchors": 406444,
+          "total_policy_anchors": 371884,
+          "state": {
+            "valid_descriptors": {
+              "mean": 816.674,
+              "p10": 770.0,
+              "p50": 817.0,
+              "p90": 865.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 687.204,
+              "p10": 635.0,
+              "p50": 687.0,
+              "p90": 740.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.158,
+              "p10": 0.112,
+              "p50": 0.158,
+              "p90": 0.203
+            },
+            "pools_per_step": {
+              "mean": 3.906,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 209.693,
+              "p10": 196.0,
+              "p50": 206.0,
+              "p90": 226.3
+            },
+            "largest_group_per_active_step": {
+              "mean": 210.469,
+              "p10": 197.0,
+              "p50": 207.0,
+              "p90": 227.3
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 688.674,
+              "p10": 642.0,
+              "p50": 689.0,
+              "p90": 737.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 591.311,
+              "p10": 545.0,
+              "p50": 592.0,
+              "p90": 639.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.141,
+              "p10": 0.098,
+              "p50": 0.14,
+              "p90": 0.186
+            },
+            "pools_per_step": {
+              "mean": 3.013,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 228.378,
+              "p10": 212.0,
+              "p50": 229.0,
+              "p90": 244.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 229.052,
+              "p10": 213.0,
+              "p50": 230.0,
+              "p90": 245.0
+            },
+            "inactive_steps": 0
+          }
+        },
+        "2026": {
+          "seed": 2026,
+          "steps": 540,
+          "batch": 64,
+          "length": 16,
+          "stride": 2,
+          "policy_and_motion_horizon": 4,
+          "context": 14,
+          "cap": 256,
+          "episodes": 36,
+          "rows": 2404,
+          "episodes_per_step": {
+            "mean": 29.52,
+            "p10": 27.0,
+            "p50": 30.0,
+            "p90": 32.0
+          },
+          "valid_world_anchors_per_step": {
+            "mean": 752.572,
+            "p10": 707.0,
+            "p50": 753.0,
+            "p90": 801.0
+          },
+          "valid_policy_anchors_per_step": {
+            "mean": 688.572,
+            "p10": 643.0,
+            "p50": 689.0,
+            "p90": 737.0
+          },
+          "total_world_anchors": 406389,
+          "total_policy_anchors": 371829,
+          "state": {
+            "valid_descriptors": {
+              "mean": 816.572,
+              "p10": 771.0,
+              "p50": 817.0,
+              "p90": 865.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 686.104,
+              "p10": 639.9,
+              "p50": 688.5,
+              "p90": 731.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.16,
+              "p10": 0.116,
+              "p50": 0.158,
+              "p90": 0.203
+            },
+            "pools_per_step": {
+              "mean": 3.911,
+              "p10": 4.0,
+              "p50": 4.0,
+              "p90": 4.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 209.3,
+              "p10": 196.0,
+              "p50": 206.0,
+              "p90": 223.0
+            },
+            "largest_group_per_active_step": {
+              "mean": 210.076,
+              "p10": 196.0,
+              "p50": 207.0,
+              "p90": 224.0
+            },
+            "inactive_steps": 0
+          },
+          "difference": {
+            "valid_descriptors": {
+              "mean": 688.572,
+              "p10": 643.0,
+              "p50": 689.0,
+              "p90": 737.0
+            },
+            "unique_episode_tick_pairs": {
+              "mean": 590.478,
+              "p10": 545.9,
+              "p50": 593.0,
+              "p90": 635.0
+            },
+            "repeated_fraction_per_nonempty_step": {
+              "mean": 0.142,
+              "p10": 0.098,
+              "p50": 0.141,
+              "p90": 0.185
+            },
+            "pools_per_step": {
+              "mean": 3.009,
+              "p10": 3.0,
+              "p50": 3.0,
+              "p90": 3.0
+            },
+            "smallest_group_per_active_step": {
+              "mean": 228.591,
+              "p10": 213.0,
+              "p50": 229.0,
+              "p90": 244.1
+            },
+            "largest_group_per_active_step": {
+              "mean": 229.246,
+              "p10": 214.0,
+              "p50": 230.0,
+              "p90": 245.0
+            },
+            "inactive_steps": 0
+          }
+        }
+      },
+      "seeds": [
+        {
+          "seed": 42,
+          "clean_sr": 58.33,
+          "ood_sr": 50.0,
+          "safety_pct": 100.0,
+          "step_ms": 18.9,
+          "collapse_guard": {
+            "mean_std": 0.7248,
+            "erank": 21.61
+          },
+          "train": {
+            "elapsed_sec": 2815.14
+          }
+        },
+        {
+          "seed": 123,
+          "clean_sr": 66.67,
+          "ood_sr": 62.5,
+          "clean_progress": 83.56,
+          "ood_progress": 81.23,
+          "safety_pct": 100.0,
+          "step_ms": 22.99,
+          "collapse_guard": {
+            "mean_std": 0.7272,
+            "erank": 21.3
+          },
+          "train": {
+            "elapsed_sec": 2892.89,
+            "trainable_parameters": 80345744,
+            "peak_alloc_gb": 6.12,
+            "peak_res_gb": 8.891,
+            "world_anchors_mean": 752.67,
+            "policy_anchors_mean": 688.67,
+            "z_valid_mean": 816.67,
+            "d_valid_mean": 688.67,
+            "z_pools_mean": 3.91,
+            "d_pools_mean": 3.01,
+            "final_losses": {
+              "world_transition": 0.00681,
+              "policy_transition": 0.00335,
+              "action": 0.03399,
+              "motion_alignment": 0.0409,
+              "state_visreg": 0.02484,
+              "difference_visreg": 0.02646
+            }
+          }
+        },
+        {
+          "seed": 2026,
+          "clean_sr": 41.67,
+          "ood_sr": 37.5,
+          "clean_progress": 71.34,
+          "ood_progress": 70.06,
+          "safety_pct": 100.0,
+          "step_ms": 18.95,
+          "collapse_guard": {
+            "mean_std": 0.7307,
+            "erank": 21.45
+          },
+          "train": {
+            "elapsed_sec": 2760.49,
+            "trainable_parameters": 80345744,
+            "peak_alloc_gb": 6.064,
+            "peak_res_gb": 7.621,
+            "world_anchors_mean": 752.57,
+            "policy_anchors_mean": 688.57,
+            "z_valid_mean": 816.57,
+            "d_valid_mean": 688.57,
+            "z_pools_mean": 3.91,
+            "d_pools_mean": 3.01,
+            "final_losses": {
+              "world_transition": 0.00718,
+              "policy_transition": 0.00346,
+              "action": 0.03966,
+              "motion_alignment": 0.04051,
+              "state_visreg": 0.02676,
+              "difference_visreg": 0.02878
+            }
+          }
+        }
+      ],
+      "sr_mean": 55.6,
+      "sr_std": 10.4,
+      "ood_mean": 50.0,
+      "ood_std": 10.2,
+      "safety_mean": 100.0,
+      "step_ms_mean": 20.28
+    }
+  }
+}

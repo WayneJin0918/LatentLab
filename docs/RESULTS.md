@@ -138,7 +138,8 @@
 
 | 角色标注 | 方法（`*` = 通用世界模型架构） | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / 未见%` | 延迟 | 关键结论 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | 58.3% | 34.4% | **`45.2%`** | **`37.9%`** | `6.32 ms` | **总榜与 OOD 双第一**；具身 WAM `CausalLock Door 83.3%`、`CamShift 52.8%` |
+| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | **PR #2 新总榜与 OOD 双第一**（纯双摄 RGB+语言）；`7D-SE3 97.2%`、`14D双臂 55.6%`、`Stack 41.7%` |
+| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | 从头训练第一；具身 WAM `CausalLock Door 83.3%`、`CamShift 52.8%` |
 | **`Baseline`** | **Flow-Diffusion（`8-Step`）** | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | 领跑 `7D-SE3 69.4%` 与 `14D双臂 27.8%`；未见反义跌至 `25%` |
 | **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | 具身 WAM 拿下 `HazardZone 83.3%` 第一、`14D双臂 22.2%` |
 | **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | 统治 `Simple-5T`（`Distractor 69.4%`、`Bifurc 100%`、`Occlusion 66.7%`） |

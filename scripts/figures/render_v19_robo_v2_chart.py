@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 FONTS = ASSETS / "fonts"
 BENCH_JSON = ROOT / "benchmarks" / "v20_robo_v2_with_lewam_sft.json"
+JAM_JSON = ROOT / "benchmarks" / "v21_robo_v2_jam_small_sft.json"
 FALLBACK_JSON = ROOT / "benchmarks" / "v19_robo_v2_jepa_suite.json"
 OUT_PNG = ASSETS / "fig_7_latentbench_robo_v2.png"
 
@@ -159,6 +160,7 @@ def _role_style(scope: str, key: str) -> Tuple[str, str, str, str]:
 
 def _short_name(key: str, fallback: str) -> str:
     names = {
+        "jam_small_sft": "JAM-Small (DINOv3-S + SigLIP)",
         "flow_diffusion_v2": "Flow-Diffusion (8-Step)",
         "dino_wm_v2": "DINO-WM * (Frozen DINOv2)",
         "lewam_flow_sft": "LeWAM (Flow-JEPA)",
@@ -174,6 +176,7 @@ def _short_name(key: str, fallback: str) -> str:
 
 def _mini_name(key: str) -> str:
     names = {
+        "jam_small_sft": "JAM-Small",
         "flow_diffusion_v2": "Flow-Diffusion",
         "dino_wm_v2": "DINO-WM *",
         "lewam_flow_sft": "LeWAM (Flow)",
@@ -283,10 +286,10 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
             best_lewam_key = "lewam_steer_mpc_sft"
 
     candidate_order = [
+        "jam_small_sft",
         "flow_diffusion_v2",
         "dino_wm_v2",
         best_lewam_key,
-        "latentlab_gru_jepa",
         "lewm_sigreg_sft",
     ]
     focus_keys = [k for k in candidate_order if k in rows_by_key]
@@ -346,10 +349,10 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
     {svg_html}
     <div class="src-row">
       <b>LatentLab</b>
-      <span>benchmarks/v20_robo_v2_with_lewam_sft.json · * = Domain-General Architecture (all rows evaluated with Per-Task SFT)</span>
+      <span>benchmarks/v20 &amp; v21_jam_small_sft.json · * = Domain-General Architecture (all rows evaluated with Per-Task SFT)</span>
     </div>
     <p class="cap">
-      Figure 7 (LatentBench-Robo · 10 JEPA-Tailored 3D MuJoCo Tasks × 3 Seeds on 4× H200). Robotics specialists (LeWAM embodied WAM, INTACT-Zero), domain-general world models (*: DINO-WM, LeWM, LatentLab HA-CALI+GRU, TD-MPC2), and non-JEPA baseline (Flow-Diffusion) are compared under identical Per-Task SFT data (2.4k frames) across 5 Simple tasks and 5 Hard tasks (CausalLock Door, 2-Stage Stack, 7-DoF SE(3) Perturb, Clutter PickPlace, 14-DoF Bimanual SyncLift).
+      Figure 7 (LatentBench-Robo · 10 JEPA-Tailored 3D MuJoCo Tasks × 3 Seeds on 4× H200). Robotics specialists (JAM-Small [DINOv3-S+SigLIP, RGB+Lang only], LeWAM embodied WAM, INTACT-Zero), domain-general world models (*: DINO-WM, LeWM, LatentLab HA-CALI+GRU, TD-MPC2), and non-JEPA baseline (Flow-Diffusion) are compared under identical 2.4k-frame Per-Task SFT data across 5 Simple and 5 Hard tasks.
     </p>
   </div>
 </body></html>"""
@@ -358,6 +361,24 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
 def main() -> None:
     src = BENCH_JSON if BENCH_JSON.exists() else FALLBACK_JSON
     data = json.loads(src.read_text())
+    if JAM_JSON.exists():
+        jam = json.loads(JAM_JSON.read_text())
+        agg = jam["aggregate"]
+        jam_row = {
+            "key": "jam_small_sft",
+            "display_name": "JAM-Small (DINOv3-S + SigLIP)",
+            "scope": "specialist",
+            "role_label": "Robo Specialist",
+            "sim_simple_sr": agg["sim_simple_sr"],
+            "sim_hard_sr": agg["sim_hard_sr"],
+            "sr_acc": agg["sr_acc"],
+            "ood_or_unseen_sr": agg["ood_or_unseen_sr"],
+            "step_latency_ms": agg["step_latency_ms"],
+        }
+        rows = [r for r in data["unified_leaderboard"] if r["key"] != "jam_small_sft"]
+        rows.append(jam_row)
+        rows.sort(key=lambda r: float(r["sr_acc"]), reverse=True)
+        data["unified_leaderboard"] = rows
     html = build_fig7_html(data)
     with sync_playwright() as p:
         browser = p.chromium.launch()

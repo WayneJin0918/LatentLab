@@ -1,6 +1,6 @@
 # `LatentBench-Robo` — 3D Manipulation Sub-Benchmark
 
-> [Main README](../README.md) · [中文版](README_ZH.md) · [Raw 3-Seed JSON](../benchmarks/v20_robo_v2_with_lewam_sft.json) · [v1 Archive](archive/v1_robo_lite.md)
+> [Main README](../README.md) · [中文版](README_ZH.md) · [Raw 3-Seed JSON (`v20`)](../benchmarks/v20_robo_v2_with_lewam_sft.json) · [`JAM-Small` PR #2 JSON (`v21`)](../benchmarks/v21_robo_v2_jam_small_sft.json) · [v1 Archive](archive/v1_robo_lite.md)
 
 **`LatentBench-Robo`** evaluates robotics world models, JEPA controllers, and non-JEPA baselines under a **unified matched-budget SFT protocol** across **10 JEPA-tailored 3D MuJoCo tasks (`5 Simple + 5 Hard`)**. Every task is self-contained (built-in `100%` scripted experts, **zero external dataset downloads**, `< 2 min` `--quick` mode).
 
@@ -18,7 +18,8 @@
 
 | Role | Method (`*` = Domain-General WM) | Backbone / Regime | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / Unseen%` | Latency | Source |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **LeWAM (`+Noise-Steer MPC`)** | `Embodied WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | **`37.9%`** | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
+| **`Specialist`** | **JAM-Small (`DINOv3-S + SigLIP`)** *(RGB+Lang, 64-clip)* | `Pretrained WAM (JEPA+VISReg)` | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [Guide](../docs/robo/jam/README.md) |
+| **`Specialist`** | **LeWAM (`+Noise-Steer MPC`)** | `Embodied WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
 | **`Baseline`** | **Flow-Diffusion (`8-Step`)** | `Non-JEPA Flow` | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | Rectified-Flow Action-Chunking Baseline |
 | **`Specialist`** | **LeWAM (`Flow-JEPA` Direct)** | `Embodied WAM (JEPA+Flow)` | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) |
 | **`Generalist *`** | **DINO-WM `*` (`Frozen DINOv2`)** | `Frozen DINOv2-S` | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |
@@ -33,7 +34,8 @@
 
 | Role | Method | `LiftDist` | `WipeHaz` | `Bifurc` | `Occl` | `CamShft` | `Door` *(H)* | `Stack` *(H)* | `SE3-7D` *(H)* | `Clutt` *(H)* | `Biman-14D` *(H)* |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Specialist` | **LeWAM (`+Noise-Steer MPC`)** | 61.1 | 75.0 | 88.9 | 13.9 | **52.8** | **83.3** | 16.7 | 25.0 | 33.3 | 13.9 |
+| `Specialist` | **JAM-Small (`DINOv3-S + SigLIP`)** | 52.8 | **86.1** | **100.0** *(83% uns.)* | **69.4** | **63.9** | 63.9 | **41.7** | **97.2** | 61.1 | **55.6** |
+| `Specialist` | **LeWAM (`+Noise-Steer MPC`)** | 61.1 | 75.0 | 88.9 | 13.9 | 52.8 | **83.3** | 16.7 | 25.0 | 33.3 | 13.9 |
 | `Baseline` | Flow-Diffusion (`8-Step`) | 50.0 | 58.3 | 88.9 | 36.1 | 30.6 | 41.7 | 25.0 | **69.4** | 19.4 | **27.8** |
 | `Specialist` | **LeWAM (`Flow-JEPA`)** | 66.7 | **83.3** | 75.0 | 30.6 | 47.2 | 69.4 | 16.7 | 11.1 | 22.2 | 22.2 |
 | `Generalist *` | **DINO-WM `*` (`DINOv2`)** | **69.4** | 58.3 | **100.0** | **66.7** | 41.7 | 41.7 | 0.0 | 38.9 | 2.8 | 8.3 |
@@ -49,7 +51,8 @@
 
 ## 2. Key Findings
 
-- **`LeWAM (+Noise-Steer MPC)` leads overall (`45.2%` SR, `37.9%` OOD)**: Unifying a 4-mode bidirectional JEPA Transformer + `SIGReg` with Action Flow Matching beats the pure Flow-Diffusion baseline (`43.9%` SR, `33.3%` OOD), reaching **`83.3%` on `CausalLock Door`** (`+41.6%` over baseline) and **`52.8%` on `CamShift`**. Test-time noise-space steering adds `+6.1%` on `Hard-5T` and `+5.8%` on OOD over direct `LeWAM`.
+- **`JAM-Small (PR #2)` sets a new overall #1 (`68.6% ± 4.4%` SR, `59.2%` OOD) using dual RGB + SigLIP only (no proprioception)**: Fine-tuning the last 8 `DINOv3-S/16` blocks with a shared World+Policy predictor, Motion Alignment, and dual `VISReg` (`64` clips/update, `540` updates) jumps `+23.4%` over the best scratch WAM (`LeWAM 45.2%`), hitting **`97.2%` on `SE3-7D`**, **`55.6%` on `Bimanual-14D`** (`2×` previous best), **`41.7%` on `Stack-2Stage`**, and **`100%` Clean / `83.3%` unseen on `Bifurcate`** at `21.8 ms/step` (`100%` safety, `CollapseGuard std=0.6936 / eRank=17.8`).
+- **`LeWAM (+Noise-Steer MPC)` leads from-scratch models (`45.2%` SR, `37.9%` OOD)**: Unifying a 4-mode bidirectional JEPA Transformer + `SIGReg` with Action Flow Matching beats the pure Flow-Diffusion baseline (`43.9%` SR, `33.3%` OOD), reaching **`83.3%` on `CausalLock Door`** (`+41.6%` over baseline) and `52.8%` on `CamShift`. Test-time noise-space steering adds `+6.1%` on `Hard-5T` and `+5.8%` on OOD over direct `LeWAM`.
 - **`DINO-WM` dominates single-stage visual robustness (`67.2%` Simple-5T)**: Leads `Distractor` (`69.4%`), `Antonym Bifurcation` (`100%`), and `Camera Blackout` (`66.7%`), while trailing end-to-end JEPA+Flow on multi-stage `Hard-5T` (`18.3%`).
 - **`LeWM` (`SIGReg` No-EMA + SFT) is the fastest (`2.00 ms / 500 Hz`) and wins `Stack` (`27.8%`) & `Clutter` (`66.7%`)**: Achieves `34.8%` SR with `93%` OOD retention under matched-budget SFT.
 - **Cross-domain `Generalist *` (`LatentLab HA-CALI + GRU *`) & `INTACT-Zero`**: `HA-CALI + GRU *` keeps `97%` OOD retention (`25.4% → 24.6%`) at `2.53 ms` and outperforms Flow-Diffusion on `HazardZone`, `Occlusion`, `CausalLock`, and `Clutter`; `INTACT-Zero` holds `100%` zero-shot unseen antonym retention (`50% → 50%`).

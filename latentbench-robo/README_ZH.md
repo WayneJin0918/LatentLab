@@ -1,6 +1,6 @@
 # `LatentBench-Robo` — 具身三维操作子榜
 
-> [返回中文首页](../README_ZH.md) · [English](README.md) · [原始 3-Seed JSON](../benchmarks/v20_robo_v2_with_lewam_sft.json) · [v1 归档](archive/v1_robo_lite.md)
+> [返回中文首页](../README_ZH.md) · [English](README.md) · [原始 3-Seed JSON (`v20`)](../benchmarks/v20_robo_v2_with_lewam_sft.json) · [`JAM-Small` PR #2 JSON (`v21`)](../benchmarks/v21_robo_v2_jam_small_sft.json) · [v1 归档](archive/v1_robo_lite.md)
 
 **`LatentBench-Robo`** 在统一的 **同预算 SFT 协议** 下，通过 **10 项专为 JEPA 设计的 3D MuJoCo 任务（`5 Simple + 5 Hard`）** 评估具身世界模型、JEPA 控制器与非 JEPA 基线。全套任务零外部数据下载、内置 `100%` 通过率脚本专家，并支持 `< 2 分钟` 的 `--quick` 快速验证。
 
@@ -18,7 +18,8 @@
 
 | 角色标注 | 方法（`*` = 通用世界模型架构） | 骨干 / 范式 | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / 未见%` | 延迟 | 来源 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | **`37.9%`** | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
+| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** *(纯视觉+语言, 64-clip)* | `预训练 WAM (JEPA+VISReg)` | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [指南](../docs/robo/jam/README.md) |
+| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
 | **`Baseline`** | **Flow-Diffusion（`8-Step`）** | `非 JEPA 流扩散` | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | 流扩散动作分块基线 |
 | **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | `具身 WAM (JEPA+Flow)` | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) |
 | **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | `冻结 DINOv2-S` | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |
@@ -33,7 +34,8 @@
 
 | 角色 | 方法 | `干扰抓` | `禁区擦` | `反义分叉` | `黑屏遮挡` | `机位色偏` | `因果锁` *(H)* | `双段堆叠` *(H)* | `7D扰动` *(H)* | `杂物分拣` *(H)* | `14D双臂` *(H)* |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Specialist` | **LeWAM（`+Noise-Steer MPC`）** | 61.1 | 75.0 | 88.9 | 13.9 | **52.8** | **83.3** | 16.7 | 25.0 | 33.3 | 13.9 |
+| `Specialist` | **JAM-Small（`DINOv3-S + SigLIP`）** | 52.8 | **86.1** | **100.0** *(未见 83%)* | **69.4** | **63.9** | 63.9 | **41.7** | **97.2** | 61.1 | **55.6** |
+| `Specialist` | **LeWAM（`+Noise-Steer MPC`）** | 61.1 | 75.0 | 88.9 | 13.9 | 52.8 | **83.3** | 16.7 | 25.0 | 33.3 | 13.9 |
 | `Baseline` | Flow-Diffusion（`8-Step`） | 50.0 | 58.3 | 88.9 | 36.1 | 30.6 | 41.7 | 25.0 | **69.4** | 19.4 | **27.8** |
 | `Specialist` | **LeWAM（`Flow-JEPA`）** | 66.7 | **83.3** | 75.0 | 30.6 | 47.2 | 69.4 | 16.7 | 11.1 | 22.2 | 22.2 |
 | `Generalist *` | **DINO-WM `*`（`DINOv2`）** | **69.4** | 58.3 | **100.0** | **66.7** | 41.7 | 41.7 | 0.0 | 38.9 | 2.8 | 8.3 |
@@ -49,7 +51,8 @@
 
 ## 二、核心结论
 
-- **`LeWAM (+Noise-Steer MPC)` 夺得总榜与 OOD 双第一（`45.2%` SR、`37.9%` OOD）**：4 模式双向 JEPA Transformer + `SIGReg` + Action Flow Matching 正面超越纯流扩散基线（`43.9%` / `33.3%`），在 `因果门锁` 达到 **`83.3%`**（超基线 `+41.6%`）、`机位色偏` 达到 **`52.8%`**；测试时噪声空间转向 MPC 为 `LeWAM` 额外带来 `Hard +6.1%` 与 `OOD +5.8%`。
+- **`JAM-Small (PR #2)` 仅凭双摄 RGB + SigLIP 语言（不用本体）刷新总榜第一（`68.6% ± 4.4%` SR、`59.2%` OOD）**：微调 `DINOv3-S/16` 后 8 层 + 共享 World/Policy 预测器 + 运动对齐 + 双路 `VISReg`（`64` clips/步、`540` 步），较从头训练第一 `LeWAM` 高出 **`+23.4%`**，在 `7D扰动` 达 **`97.2%`**、`14D双臂` 达 **`55.6%`**（翻倍）、`双段堆叠` **`41.7%`**、`反义分叉` **`100%` Clean / `83.3%` 未见改写**（`21.8 ms/step`、`100%` 安全、`CollapseGuard std=0.6936 / eRank=17.8`）。
+- **`LeWAM (+Noise-Steer MPC)` 领跑从头训练方案（`45.2%` SR、`37.9%` OOD）**：4 模式双向 JEPA Transformer + `SIGReg` + Action Flow Matching 正面超越纯流扩散基线（`43.9%` / `33.3%`），在 `因果门锁` 达到 **`83.3%`**（超基线 `+41.6%`）、`机位色偏` 达到 `52.8%`；测试时噪声空间转向 MPC 为 `LeWAM` 额外带来 `Hard +6.1%` 与 `OOD +5.8%`。
 - **`DINO-WM` 稳居单阶段视觉鲁棒第一（`Simple-5T 67.2%`）**：包揽 `干扰抓 (69.4%)`、`反义分叉 (100%)` 与 `周期黑屏 (66.7%)`，但在多阶段 `Hard-5T`（`18.3%`）落后于端到端 JEPA+Flow。
 - **`LeWM`（`SIGReg` 无 EMA + SFT）速度最快（`2.00 ms / 500 Hz`）并拿下 `堆叠`（`27.8%`）与 `杂物分拣`（`66.7%`）双第一**：同预算 SFT 下达到 `34.8%` SR 与 `93%` OOD 保持率。
 - **跨领域通才 `LatentLab · HA-CALI + GRU *` 与 `INTACT-Zero`**：`HA-CALI + GRU *` 以 `2.53 ms` 保持 `97%` OOD 留存（`25.4% → 24.6%`），在 `禁区 / 黑屏 / 因果锁 / 杂物分拣` 均优于流扩散基线；`INTACT-Zero` 在未见反义改写上实现 `50% → 50%` 零掉点。

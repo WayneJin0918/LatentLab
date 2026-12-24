@@ -37,7 +37,8 @@
 
 <div style="max-height: 210px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
 
-- **`[2026-12-24]`** Released **[`LatentBench-Robo`](latentbench-robo/README.md)** unified SFT leaderboard across 10 JEPA-tailored 3D MuJoCo tasks (`Simple-5T + Hard-5T`, incl. `7-DoF SE(3)` & `14-DoF` Bimanual) — benchmarking `LeWAM` (`Specialist`, `45.2%` #1), `Flow-Diffusion` (`43.9%`), `DINO-WM *` (`40.3%`), `LeWM *` (`34.8%`), `LatentLab *` (`25.4%`), `TD-MPC2 *` (`14.3%`), and `INTACT-Zero` ([Report](latentbench-robo/README.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)).
+- **`[2026-12-25]`** Merged [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) & evaluated community **[`JAM-Small`](docs/robo/jam/README.md)** ([`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM), `DINOv3-S/16 + SigLIP`, RGB+Lang only) on **`LatentBench-Robo`** — setting a new #1 at **`SR Acc = 68.6% ± 4.4%`** (`Simple 74.4%`, `Hard 63.9%`, `OOD 59.2%`, `SE3-7D 97.2%`, `Bimanual-14D 55.6%`, [`v21_jam_small.json`](benchmarks/v21_robo_v2_jam_small_sft.json)).
+- **`[2026-12-24]`** Released **[`LatentBench-Robo`](latentbench-robo/README.md)** unified SFT leaderboard across 10 JEPA-tailored 3D MuJoCo tasks (`Simple-5T + Hard-5T`, incl. `7-DoF SE(3)` & `14-DoF` Bimanual) — benchmarking `LeWAM` (`45.2%`), `Flow-Diffusion` (`43.9%`), `DINO-WM *` (`40.3%`), `LeWM *` (`34.8%`), `LatentLab *` (`25.4%`), `TD-MPC2 *` (`14.3%`), and `INTACT-Zero` ([Report](latentbench-robo/README.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)).
 - **`[2026-12-24]`** Community audit & fairness update ([Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)): exact KL / `tanh`-squashed `log_prob` in [`rl_infra.py`](latentlab/infra/rl_infra.py) and `HA-CALI` attribution ablations ([`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json) · [`v16b`](benchmarks/v16b_hacali_readout_grad_attribution_ablation.json)).
 
 <details>
@@ -65,7 +66,7 @@
 
 | Sub-Benchmark | Status | Core `Simple` + `Hard` Tasks | Community Solvers |
 | :--- | :---: | :--- | :--- |
-| **`LatentBench-Robo`** | **Live (`v2.0`)** | 10 JEPA-tailored 3D MuJoCo tasks (`5 Simple + 5 Hard`, incl. `7-DoF SE(3)` & `14-DoF Bimanual`) | **Live**: `LeWAM`, `DINO-WM *`, `LeWM *`, `LatentLab *`, `TD-MPC2 *`, `INTACT-Zero` · **Open TODO**: `VLA-JEPA`, `WorldVLA`, `LeRobot/OpenPI`, `DreamZero` |
+| **`LatentBench-Robo`** | **Live (`v2.0`)** | 10 JEPA-tailored 3D MuJoCo tasks (`5 Simple + 5 Hard`, incl. `7-DoF SE(3)` & `14-DoF Bimanual`) | **Live**: `JAM-Small (PR #2)`, `LeWAM`, `DINO-WM *`, `LeWM *`, `LatentLab *`, `TD-MPC2 *`, `INTACT-Zero` · **Open TODO**: `VLA-JEPA`, `WorldVLA`, `LeRobot/OpenPI`, `DreamZero` |
 | **`LatentBench-CUA`** | **P0 Open TODO** | `ChromiumDeploy-Sim`, `ChromiumFilter-Sim`, `ChromiumIncidentConsole-Hard` + NL Safety Shield | **P0 Open TODO**: `GUI-JEPA`, `WebDreamer`, `UI-TARS / OS-Atlas` · **P1**: `WMA-Agents`, `MobileDreamer` |
 | **`LatentBench-Gaming`** | **P0 Open TODO** | `VoxelArena3D-Sim`, `Sokoban-2Box`, `DungeonKeyLava3D-Hard`, `Sokoban-3Box` + `ARC-Depth5` | **P0 Open TODO**: `DreamerV3`, `STORM`, `DIAMOND` · **P1**: `IRIS`, `iVideoGPT`, `JEPA-Anything` |
 
@@ -91,7 +92,8 @@ Run any track via CLI: `latentbench --leaderboard --track robo | cua | gaming | 
 
 | Role | Method (`*` = Domain-General WM) | Backbone / Regime | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / Unseen%` | Latency | Source |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **LeWAM (`+Noise-Steer MPC`)** | `Embodied WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | **`37.9%`** | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
+| **`Specialist`** | **JAM-Small (`DINOv3-S + SigLIP`)** *(RGB+Lang, 64-clip)* | `Pretrained WAM (JEPA+VISReg)` | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [arXiv:2612.10944](https://arxiv.org/abs/2612.10944) |
+| **`Specialist`** | **LeWAM (`+Noise-Steer MPC`)** | `Embodied WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
 | **`Baseline`** | **Flow-Diffusion (`8-Step`)** | `Non-JEPA Flow` | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | Rectified-Flow Action-Chunking Baseline |
 | **`Specialist`** | **LeWAM (`Flow-JEPA` Direct)** | `Embodied WAM (JEPA+Flow)` | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) |
 | **`Generalist *`** | **DINO-WM `*` (`Frozen DINOv2`)** | `Frozen DINOv2-S` | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |

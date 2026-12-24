@@ -37,7 +37,8 @@
 
 <div style="max-height: 210px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
 
-- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** 全员同预算 SFT 统一排行榜（10 项 JEPA 定制 3D MuJoCo 任务，含 `7-DoF SE(3)` 与 `14-DoF` 双臂协同）— 同台对比 `LeWAM`（`Specialist`，`45.2%` 第一）、`Flow-Diffusion`（`43.9%`）、`DINO-WM *`（`40.3%`）、`LeWM *`（`34.8%`）、`LatentLab *`（`25.4%`）、`TD-MPC2 *`（`14.3%`）与 `INTACT-Zero`（[子榜手册](latentbench-robo/README_ZH.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)）。
+- **`[2026-12-25]`** 合并 [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) 并完成社区 **[`JAM-Small`](docs/robo/jam/README.md)**（[`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM)，`DINOv3-S/16 + SigLIP`，纯双摄 RGB+语言、不用本体）全量 10 任务 3-Seed 评测 — 登顶 **`LatentBench-Robo` #1**：**`SR Acc = 68.6% ± 4.4%`**（`Simple 74.4%`、`Hard 63.9%`、`OOD 59.2%`、`SE3-7D 97.2%`、`14D双臂 55.6%`，[`v21_jam_small.json`](benchmarks/v21_robo_v2_jam_small_sft.json)）。
+- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** 全员同预算 SFT 统一排行榜（10 项 JEPA 定制 3D MuJoCo 任务，含 `7-DoF SE(3)` 与 `14-DoF` 双臂协同）— 同台对比 `LeWAM`（`45.2%`）、`Flow-Diffusion`（`43.9%`）、`DINO-WM *`（`40.3%`）、`LeWM *`（`34.8%`）、`LatentLab *`（`25.4%`）、`TD-MPC2 *`（`14.3%`）与 `INTACT-Zero`（[子榜手册](latentbench-robo/README_ZH.md) · [JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)）。
 - **`[2026-12-24]`** 社区审查与公平性更新（[Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)）：[`rl_infra.py`](latentlab/infra/rl_infra.py) 升级精确 KL / `tanh`-squashed `log_prob` 并补齐 `HA-CALI` 归因消融（[`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json) · [`v16b`](benchmarks/v16b_hacali_readout_grad_attribution_ablation.json)）。
 
 <details>
@@ -65,7 +66,7 @@
 
 | 垂直子榜 | 当前状态 | 覆盖 `Simple` + `Hard` 核心任务 | 社区方案接入状态 |
 | :--- | :---: | :--- | :--- |
-| **`LatentBench-Robo`** | **已上线 (`v2.0`)** | 10 项 JEPA 定制 3D MuJoCo 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 与 `14-DoF` 双臂） | **已出分**：`LeWAM`、`DINO-WM *`、`LeWM *`、`LatentLab *`、`TD-MPC2 *`、`INTACT-Zero` · **开放 TODO**：`VLA-JEPA`、`WorldVLA`、`LeRobot/OpenPI`、`DreamZero` |
+| **`LatentBench-Robo`** | **已上线 (`v2.0`)** | 10 项 JEPA 定制 3D MuJoCo 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 与 `14-DoF` 双臂） | **已出分**：`JAM-Small (PR #2)`、`LeWAM`、`DINO-WM *`、`LeWM *`、`LatentLab *`、`TD-MPC2 *`、`INTACT-Zero` · **开放 TODO**：`VLA-JEPA`、`WorldVLA`、`LeRobot/OpenPI`、`DreamZero` |
 | **`LatentBench-CUA`** | **P0 开放 TODO** | `ChromiumDeploy-Sim`, `ChromiumFilter-Sim`, `ChromiumIncidentConsole-Hard` + 自然语言安全护栏 | **P0 开放 TODO**：`GUI-JEPA`、`WebDreamer`、`UI-TARS / OS-Atlas` · **P1**：`WMA-Agents`、`MobileDreamer` |
 | **`LatentBench-Gaming`** | **P0 开放 TODO** | `VoxelArena3D-Sim`, `Sokoban-2Box`, `DungeonKeyLava3D-Hard`, `Sokoban-3Box` + `ARC-Depth5` | **P0 开放 TODO**：`DreamerV3`、`STORM`、`DIAMOND` · **P1**：`IRIS`、`iVideoGPT`、`JEPA-Anything` |
 
@@ -91,7 +92,8 @@
 
 | 角色标注 | 方法（`*` = 通用世界模型架构） | 骨干 / 范式 | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / 未见%` | 延迟 | 来源 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | **`37.9%`** | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
+| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** *(纯视觉+语言, 64-clip)* | `预训练 WAM (JEPA+VISReg)` | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [arXiv:2612.10944](https://arxiv.org/abs/2612.10944) |
+| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
 | **`Baseline`** | **Flow-Diffusion（`8-Step`）** | `非 JEPA 流扩散` | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | 流扩散动作分块基线 |
 | **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | `具身 WAM (JEPA+Flow)` | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) |
 | **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | `冻结 DINOv2-S` | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |
