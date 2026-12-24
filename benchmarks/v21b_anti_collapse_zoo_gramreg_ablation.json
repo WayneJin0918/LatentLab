@@ -1,0 +1,584 @@
+{
+  "benchmark": "LatentLab Anti-Collapse Zoo Controlled Probe v2.1b (Pure SSL Readout Detach \u00b7 Animated Corner PiP Distractors)",
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "task_grounded_readout": false,
+  "elapsed_sec": 866.95,
+  "error_count": 0,
+  "leaderboard": [
+    {
+      "method": "gramreg_kalman",
+      "family": "IV. Dynamics- & Control-Grounded",
+      "short_name": "GramReg (Controllability + Kalman Gramian)",
+      "repos": [
+        [
+          "TPFLegionaire/jepa-gramre",
+          "https://github.com/TPFLegionaire/jepa-gramre"
+        ],
+        [
+          "galilai-group/stable-pretraining",
+          "https://github.com/galilai-group/stable-pretraining"
+        ]
+      ],
+      "mean_std_mean": 0.82,
+      "mean_std_std": 0.06,
+      "mean_std_per_seed": [
+        0.89,
+        0.76,
+        0.82
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 3.39,
+      "erank_std": 0.43,
+      "erank_per_seed": [
+        3.99,
+        3.15,
+        3.03
+      ],
+      "ctrl_var_pct_mean": 14.23,
+      "ctrl_var_pct_std": 3.1,
+      "ctrl_var_pct_per_seed": [
+        18.0,
+        10.4,
+        14.3
+      ],
+      "idm_r2_pct_mean": 90.13,
+      "idm_r2_pct_std": 3.22,
+      "idm_r2_pct_per_seed": [
+        92.8,
+        85.6,
+        92.0
+      ],
+      "rollout_nrmse_mean": 0.27,
+      "rollout_nrmse_std": 0.06,
+      "rollout_nrmse_per_seed": [
+        0.27,
+        0.35,
+        0.2
+      ],
+      "clean_cem_sr_mean": 100.0,
+      "clean_cem_sr_std": 0.0,
+      "clean_cem_sr_per_seed": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "distractor_cem_sr_mean": 100.0,
+      "distractor_cem_sr_std": 0.0,
+      "distractor_cem_sr_per_seed": [
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    {
+      "method": "ema_sigreg_hacali",
+      "family": "IV. Dynamics- & Control-Grounded",
+      "short_name": "EMA + SIGReg + HA-CALI (LatentLab)",
+      "repos": [
+        [
+          "facebookresearch/vjepa2",
+          "https://github.com/facebookresearch/vjepa2"
+        ],
+        [
+          "lucas-maes/le-wm",
+          "https://github.com/lucas-maes/le-wm"
+        ],
+        [
+          "danijar/dreamerv3",
+          "https://github.com/danijar/dreamerv3"
+        ]
+      ],
+      "mean_std_mean": 0.8,
+      "mean_std_std": 0.06,
+      "mean_std_per_seed": [
+        0.86,
+        0.81,
+        0.73
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 4.96,
+      "erank_std": 0.3,
+      "erank_per_seed": [
+        4.53,
+        5.15,
+        5.2
+      ],
+      "ctrl_var_pct_mean": 14.5,
+      "ctrl_var_pct_std": 3.3,
+      "ctrl_var_pct_per_seed": [
+        17.5,
+        16.1,
+        9.9
+      ],
+      "idm_r2_pct_mean": 94.13,
+      "idm_r2_pct_std": 2.22,
+      "idm_r2_pct_per_seed": [
+        91.0,
+        95.7,
+        95.7
+      ],
+      "rollout_nrmse_mean": 0.65,
+      "rollout_nrmse_std": 0.01,
+      "rollout_nrmse_per_seed": [
+        0.66,
+        0.64,
+        0.64
+      ],
+      "clean_cem_sr_mean": 98.61,
+      "clean_cem_sr_std": 1.96,
+      "clean_cem_sr_per_seed": [
+        100.0,
+        100.0,
+        95.83
+      ],
+      "distractor_cem_sr_mean": 90.28,
+      "distractor_cem_sr_std": 13.75,
+      "distractor_cem_sr_per_seed": [
+        100.0,
+        100.0,
+        70.83
+      ]
+    },
+    {
+      "method": "disreg_cswm",
+      "family": "IV. Dynamics- & Control-Grounded",
+      "short_name": "DISReg + C-SWM (Motion + Contrast)",
+      "repos": [
+        [
+          "mkarmann/motion-jepa",
+          "https://github.com/mkarmann/motion-jepa"
+        ],
+        [
+          "tkipf/c-swm",
+          "https://github.com/tkipf/c-swm"
+        ],
+        [
+          "zju3dv/INTACT-JEPA",
+          "https://github.com/zju3dv/INTACT-JEPA"
+        ]
+      ],
+      "mean_std_mean": 0.35,
+      "mean_std_std": 0.02,
+      "mean_std_per_seed": [
+        0.36,
+        0.32,
+        0.37
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 19.19,
+      "erank_std": 2.34,
+      "erank_per_seed": [
+        16.03,
+        19.89,
+        21.64
+      ],
+      "ctrl_var_pct_mean": 6.43,
+      "ctrl_var_pct_std": 0.42,
+      "ctrl_var_pct_per_seed": [
+        6.0,
+        6.3,
+        7.0
+      ],
+      "idm_r2_pct_mean": 57.07,
+      "idm_r2_pct_std": 7.34,
+      "idm_r2_pct_per_seed": [
+        67.0,
+        49.5,
+        54.7
+      ],
+      "rollout_nrmse_mean": 0.42,
+      "rollout_nrmse_std": 0.03,
+      "rollout_nrmse_per_seed": [
+        0.39,
+        0.42,
+        0.46
+      ],
+      "clean_cem_sr_mean": 70.83,
+      "clean_cem_sr_std": 0.0,
+      "clean_cem_sr_per_seed": [
+        70.83,
+        70.83,
+        70.83
+      ],
+      "distractor_cem_sr_mean": 55.56,
+      "distractor_cem_sr_std": 10.39,
+      "distractor_cem_sr_per_seed": [
+        41.67,
+        58.33,
+        66.67
+      ]
+    },
+    {
+      "method": "unregularized",
+      "family": "0. Collapse Control",
+      "short_name": "Unregularized (No EMA / No Reg)",
+      "repos": [],
+      "mean_std_mean": 0.0,
+      "mean_std_std": 0.0,
+      "mean_std_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dead_pct_mean": 100.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "erank_mean": 34.67,
+      "erank_std": 3.53,
+      "erank_per_seed": [
+        37.84,
+        29.75,
+        36.41
+      ],
+      "ctrl_var_pct_mean": 0.0,
+      "ctrl_var_pct_std": 0.0,
+      "ctrl_var_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "idm_r2_pct_mean": 0.0,
+      "idm_r2_pct_std": 0.0,
+      "idm_r2_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rollout_nrmse_mean": 0.0,
+      "rollout_nrmse_std": 0.0,
+      "rollout_nrmse_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "clean_cem_sr_mean": 36.11,
+      "clean_cem_sr_std": 7.08,
+      "clean_cem_sr_per_seed": [
+        33.33,
+        29.17,
+        45.83
+      ],
+      "distractor_cem_sr_mean": 34.72,
+      "distractor_cem_sr_std": 5.2,
+      "distractor_cem_sr_per_seed": [
+        33.33,
+        29.17,
+        41.67
+      ]
+    },
+    {
+      "method": "ema_ijepa",
+      "family": "I. Asymmetric & Momentum",
+      "short_name": "EMA + Target LN (I-JEPA / V-JEPA 2)",
+      "repos": [
+        [
+          "facebookresearch/ijepa",
+          "https://github.com/facebookresearch/ijepa"
+        ],
+        [
+          "facebookresearch/vjepa2",
+          "https://github.com/facebookresearch/vjepa2"
+        ],
+        [
+          "mila-iqia/spr",
+          "https://github.com/mila-iqia/spr"
+        ]
+      ],
+      "mean_std_mean": 0.0,
+      "mean_std_std": 0.0,
+      "mean_std_per_seed": [
+        0.0,
+        0.01,
+        0.01
+      ],
+      "dead_pct_mean": 98.2,
+      "dead_pct_std": 1.31,
+      "dead_pct_per_seed": [
+        100.0,
+        97.7,
+        96.9
+      ],
+      "erank_mean": 9.78,
+      "erank_std": 2.83,
+      "erank_per_seed": [
+        11.31,
+        5.81,
+        12.21
+      ],
+      "ctrl_var_pct_mean": 2.07,
+      "ctrl_var_pct_std": 1.16,
+      "ctrl_var_pct_per_seed": [
+        1.3,
+        3.7,
+        1.2
+      ],
+      "idm_r2_pct_mean": 0.0,
+      "idm_r2_pct_std": 0.0,
+      "idm_r2_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rollout_nrmse_mean": 0.01,
+      "rollout_nrmse_std": 0.0,
+      "rollout_nrmse_per_seed": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "clean_cem_sr_mean": 37.5,
+      "clean_cem_sr_std": 9.0,
+      "clean_cem_sr_per_seed": [
+        41.67,
+        25.0,
+        45.83
+      ],
+      "distractor_cem_sr_mean": 34.72,
+      "distractor_cem_sr_std": 8.56,
+      "distractor_cem_sr_per_seed": [
+        33.33,
+        25.0,
+        45.83
+      ]
+    },
+    {
+      "method": "sigreg_lewm",
+      "family": "III. Distributional & Simplex Geometry",
+      "short_name": "SIGReg (LeJEPA / LeWorldModel)",
+      "repos": [
+        [
+          "galilai-group/lejepa",
+          "https://github.com/galilai-group/lejepa"
+        ],
+        [
+          "lucas-maes/le-wm",
+          "https://github.com/lucas-maes/le-wm"
+        ]
+      ],
+      "mean_std_mean": 0.29,
+      "mean_std_std": 0.01,
+      "mean_std_per_seed": [
+        0.28,
+        0.3,
+        0.27
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 1.34,
+      "erank_std": 0.03,
+      "erank_per_seed": [
+        1.3,
+        1.36,
+        1.36
+      ],
+      "ctrl_var_pct_mean": 0.43,
+      "ctrl_var_pct_std": 0.05,
+      "ctrl_var_pct_per_seed": [
+        0.4,
+        0.5,
+        0.4
+      ],
+      "idm_r2_pct_mean": 63.47,
+      "idm_r2_pct_std": 5.5,
+      "idm_r2_pct_per_seed": [
+        65.3,
+        69.1,
+        56.0
+      ],
+      "rollout_nrmse_mean": 0.09,
+      "rollout_nrmse_std": 0.0,
+      "rollout_nrmse_per_seed": [
+        0.09,
+        0.09,
+        0.09
+      ],
+      "clean_cem_sr_mean": 37.5,
+      "clean_cem_sr_std": 14.83,
+      "clean_cem_sr_per_seed": [
+        45.83,
+        16.67,
+        50.0
+      ],
+      "distractor_cem_sr_mean": 22.22,
+      "distractor_cem_sr_std": 20.79,
+      "distractor_cem_sr_per_seed": [
+        50.0,
+        16.67,
+        0.0
+      ]
+    },
+    {
+      "method": "sadl_supply_demand",
+      "family": "III. Distributional & Simplex Geometry",
+      "short_name": "SADL (Supply-Demand Geometry)",
+      "repos": [
+        [
+          "zju3dv/SADL",
+          "https://github.com/zju3dv/SADL"
+        ]
+      ],
+      "mean_std_mean": 0.02,
+      "mean_std_std": 0.0,
+      "mean_std_per_seed": [
+        0.02,
+        0.03,
+        0.02
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 14.85,
+      "erank_std": 1.98,
+      "erank_per_seed": [
+        12.79,
+        14.23,
+        17.53
+      ],
+      "ctrl_var_pct_mean": 0.0,
+      "ctrl_var_pct_std": 0.0,
+      "ctrl_var_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "idm_r2_pct_mean": 13.83,
+      "idm_r2_pct_std": 9.77,
+      "idm_r2_pct_per_seed": [
+        1.0,
+        24.7,
+        15.8
+      ],
+      "rollout_nrmse_mean": 0.03,
+      "rollout_nrmse_std": 0.0,
+      "rollout_nrmse_per_seed": [
+        0.03,
+        0.04,
+        0.03
+      ],
+      "clean_cem_sr_mean": 9.72,
+      "clean_cem_sr_std": 13.75,
+      "clean_cem_sr_per_seed": [
+        29.17,
+        0.0,
+        0.0
+      ],
+      "distractor_cem_sr_mean": 20.83,
+      "distractor_cem_sr_std": 3.4,
+      "distractor_cem_sr_per_seed": [
+        25.0,
+        16.67,
+        20.83
+      ]
+    },
+    {
+      "method": "vicreg_ebjepa",
+      "family": "II. Covariance & Whitening",
+      "short_name": "VICReg (EB-JEPA Var-Cov)",
+      "repos": [
+        [
+          "facebookresearch/vicreg",
+          "https://github.com/facebookresearch/vicreg"
+        ],
+        [
+          "facebookresearch/eb_jepa",
+          "https://github.com/facebookresearch/eb_jepa"
+        ],
+        [
+          "facebookresearch/vicregl",
+          "https://github.com/facebookresearch/vicregl"
+        ]
+      ],
+      "mean_std_mean": 0.22,
+      "mean_std_std": 0.06,
+      "mean_std_per_seed": [
+        0.15,
+        0.29,
+        0.23
+      ],
+      "dead_pct_mean": 0.0,
+      "dead_pct_std": 0.0,
+      "dead_pct_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "erank_mean": 3.22,
+      "erank_std": 0.99,
+      "erank_per_seed": [
+        1.85,
+        4.14,
+        3.68
+      ],
+      "ctrl_var_pct_mean": 0.27,
+      "ctrl_var_pct_std": 0.12,
+      "ctrl_var_pct_per_seed": [
+        0.1,
+        0.4,
+        0.3
+      ],
+      "idm_r2_pct_mean": 61.87,
+      "idm_r2_pct_std": 11.87,
+      "idm_r2_pct_per_seed": [
+        45.2,
+        71.9,
+        68.5
+      ],
+      "rollout_nrmse_mean": 0.11,
+      "rollout_nrmse_std": 0.01,
+      "rollout_nrmse_per_seed": [
+        0.09,
+        0.12,
+        0.11
+      ],
+      "clean_cem_sr_mean": 16.67,
+      "clean_cem_sr_std": 23.57,
+      "clean_cem_sr_per_seed": [
+        0.0,
+        0.0,
+        50.0
+      ],
+      "distractor_cem_sr_mean": 0.0,
+      "distractor_cem_sr_std": 0.0,
+      "distractor_cem_sr_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

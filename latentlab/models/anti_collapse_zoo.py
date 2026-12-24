@@ -1,6 +1,6 @@
 """Comprehensive Open-Source Anti-Collapse & World-Model Stabilization Zoo (`anti_collapse_zoo.py`).
 
-Implements 15 controlled configurations across 4 scientific anti-collapse families under a strictly
+Implements 16 controlled configurations across 4 scientific anti-collapse families under a strictly
 identical `ConvSpatialEncoder` (`CoordConv`) + `AdaLNSpatialBlock` world-model backbone, giving
 explicit academic and open-source credits to each canonical GitHub repository:
 
@@ -28,6 +28,7 @@ IV. Dynamics- & Control-Grounded Anti-Collapse Family (Solving Distractor Varian
    - `dino_wm_frozen`     : Frozen Pretrained ViT Patch World Model (`gaoyuezhou/dino_wm`, `facebookresearch/dinov2`)
    - `disreg_cswm`        : Temporal-Difference DISReg + Action-Contrastive Hinge (`mkarmann/motion-jepa`, `tkipf/c-swm`, `zju3dv/INTACT-JEPA`)
    - `ema_sigreg_hacali`  : Cosine EMA + SIGReg + Hazard-Aware Control/Value Bottleneck (`facebookresearch/vjepa2` + `lucas-maes/le-wm` + `LatentLab`)
+   - `gramreg_kalman`     : Studentized Controllability + Kalman Observability Gramian Nullspace Quenching (`TPFLegionaire/jepa-gramre`, `galilai-group/stable-pretraining`)
 """
 
 from __future__ import annotations
@@ -224,6 +225,18 @@ ANTI_COLLAPSE_CREDITS_REGISTRY: Dict[str, Dict[str, Any]] = {
         "ema": True,
         "stop_grad": True,
         "mechanism": "Cosine EMA + SIGReg isotropy + Symlog IDM/Hazard-Value bottleneck filtering distractors",
+    },
+    "gramreg_kalman": {
+        "family": "IV. Dynamics- & Control-Grounded",
+        "family_zh": "IV. 动态差分与控制感知防假高秩坍缩",
+        "short_name": "GramReg (Controllability + Kalman Gramian)",
+        "repos": [
+            ("TPFLegionaire/jepa-gramre", "https://github.com/TPFLegionaire/jepa-gramre"),
+            ("galilai-group/stable-pretraining", "https://github.com/galilai-group/stable-pretraining"),
+        ],
+        "ema": False,
+        "stop_grad": False,
+        "mechanism": "Studentized Controllability + Kalman Observability Gramian spectral shaping; quenches ker W_H n ker O_H distractors",
     },
 }
 
@@ -423,6 +436,189 @@ def disreg_cswm_motion_loss(
     return l_disreg + 1.2 * l_hinge
 
 
+def controllability_kalman_gramreg_loss(
+    z0: torch.Tensor,
+    a0: torch.Tensor,
+    z1: torch.Tensor,
+    *,
+    horizon: int = 4,
+    ridge: float = 1.0e-2,
+    min_task_var: float = 0.85,
+    null_var_cap: float = 0.03,
+    nullspace_weight: float = 0.85,
+    max_task_dim: int = 32,
+    cached_subspace: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+    return_subspace: bool = False,
+):
+    """Studentized Controllability + Kalman Observability Gramian spectral loss (`TPFLegionaire/jepa-gramre`).
+
+    Identifies the O(D)-invariant controllable + pre-contact Kalman-observable subspace `U_task` and
+    verified uncontrollable variance-hijacking complement `U_quench`, quenches `U_quench` toward
+    `null_var_cap`, and applies Cramer-Wold Epps-Pulley Gaussian uniformity in the exact
+    `(D - k_quench)`-dimensional orthonormal basis `U_keep = U_quench^perp` so controllable and
+    spatial keypoint modes stay full-rank (`std -> 1.0`) with zero dimensional dilution.
+    """
+    b_sz = int(z0.shape[0])
+    if b_sz < 4:
+        dummy_keep = torch.eye(z0.shape[-1], device=z0.device, dtype=torch.float32)
+        dummy_q = torch.zeros(z0.shape[-1], 0, device=z0.device, dtype=torch.float32)
+        zero = z0.new_tensor(0.0)
+        return (zero, (dummy_keep, dummy_q)) if return_subspace else zero
+
+    has_tokens = z0.ndim == 3
+    u0 = z0.float().mean(dim=1) if has_tokens else z0.float()
+    u1 = z1.float().mean(dim=1) if z1.ndim == 3 else z1.float()
+    act = a0.float().reshape(b_sz, -1)
+    d_amb = int(u0.shape[-1])
+
+    uc0 = u0 - u0.mean(dim=0, keepdim=True)
+    uc1 = u1 - u1.mean(dim=0, keepdim=True)
+    ac = act - act.mean(dim=0, keepdim=True)
+
+    if cached_subspace is not None:
+        u_keep, u_quench = cached_subspace
+    else:
+        with torch.no_grad(), torch.amp.autocast(device_type=z0.device.type, enabled=False):
+            u0_64 = uc0.detach().to(dtype=torch.float64)
+            u1_64 = uc1.detach().to(dtype=torch.float64)
+            a_64 = ac.detach().to(dtype=torch.float64)
+
+            m_raw = int(a_64.shape[1])
+            m_eff = min(m_raw, max(1, b_sz // 6), 8)
+            if m_raw > m_eff:
+                _, _, vh_a = torch.linalg.svd(a_64, full_matrices=False)
+                a_sub = a_64 @ vh_a[:m_eff, :].T
+            else:
+                a_sub = a_64
+            a_std = a_sub / torch.sqrt(a_sub.square().mean().clamp_min(1.0e-8))
+
+            r_eff = d_amb if d_amb <= 24 else min(d_amb, max(4, b_sz // 3), 24)
+            if r_eff == d_amb:
+                v_act = torch.eye(d_amb, device=z0.device, dtype=torch.float64)
+            else:
+                # Seed active basis with action-excited & action-observable directions so weak fine joints
+                # are never missed even under 10x raw distractor variance, then fill with top variance modes.
+                du_64 = u1_64 - u0_64
+                b_dirs = (du_64.T @ a_std) / float(b_sz)
+                o_dirs = (u0_64.T @ a_std) / float(b_sz)
+                _, _, vh_s = torch.linalg.svd(torch.cat([u0_64, u1_64], dim=0), full_matrices=False)
+                cand_v = torch.cat([b_dirs, o_dirs, vh_s[:r_eff, :].T], dim=1)
+                q_all, _ = torch.linalg.qr(cand_v)
+                v_act = q_all[:, :r_eff]
+
+            s0 = u0_64 @ v_act
+            s1 = u1_64 @ v_act
+
+            cov_s0 = (s0.T @ s0) / float(b_sz)
+            ev_s, vc_s = torch.linalg.eigh(0.5 * (cov_s0 + cov_s0.T))
+            fl_s = torch.clamp(1.0e-3 * ev_s[-1], min=1.0e-6)
+            ms_inv = (vc_s * torch.rsqrt(ev_s.clamp_min(fl_s)).unsqueeze(0)) @ vc_s.T
+            ms_fwd = (vc_s * torch.sqrt(ev_s.clamp_min(fl_s)).unsqueeze(0)) @ vc_s.T
+            sw0 = s0 @ ms_inv
+            sw1 = s1 @ ms_inv
+
+            reg = torch.cat([sw0, a_std], dim=-1)
+            gram = (reg.T @ reg) / float(b_sz) + float(ridge) * torch.eye(
+                r_eff + m_eff, device=z0.device, dtype=torch.float64
+            )
+            w_ols = torch.linalg.solve(gram, (reg.T @ sw1) / float(b_sz))
+            aw_hat = w_ols[:r_eff, :].T
+            bw_hat = w_ols[r_eff:, :].T
+
+            s_max = torch.linalg.svdvals(aw_hat)[0].clamp_min(1.0e-6)
+            aw_stable = aw_hat * torch.clamp(0.98 / s_max, max=1.0)
+
+            w_ctrl = torch.zeros((r_eff, r_eff), device=z0.device, dtype=torch.float64)
+            cur_b = bw_hat
+            for _ in range(horizon):
+                w_ctrl = w_ctrl + (cur_b @ cur_b.T)
+                cur_b = aw_stable @ cur_b
+
+            gram_sw = (sw0.T @ sw0) / float(b_sz) + float(ridge) * torch.eye(
+                r_eff, device=z0.device, dtype=torch.float64
+            )
+            a_res = a_std - sw0 @ torch.linalg.solve(gram_sw, (sw0.T @ a_std) / float(b_sz))
+            cov_ar = (a_res.T @ a_res) / float(b_sz) + 1.0e-3 * torch.eye(
+                m_eff, device=z0.device, dtype=torch.float64
+            )
+            ev_ar, vc_ar = torch.linalg.eigh(0.5 * (cov_ar + cov_ar.T))
+            ar_w = a_res @ ((vc_ar * torch.rsqrt(ev_ar.clamp_min(1.0e-4)).unsqueeze(0)) @ vc_ar.T)
+            cca_mat = (sw0.T @ ar_w) / float(b_sz)
+            w_obs = cca_mat @ cca_mat.T
+
+            w_joint = w_ctrl + 0.65 * float(horizon) * w_obs
+            ev_g, vc_g = torch.linalg.eigh(0.5 * (w_joint + w_joint.T))
+            ev_desc = torch.flip(ev_g, dims=[0])
+            vc_desc = torch.flip(vc_g, dims=[1])
+
+            wachter_null = ((r_eff**0.5 + m_eff**0.5) ** 2) / float(max(b_sz, 8))
+            edge = 1.15 * float(horizon) * wachter_null
+            cap = max(1, min(r_eff, int(max_task_dim)))
+            above_mp = int((ev_desc[:cap] > edge).sum())
+            d_task_sub = max(1, min(cap, above_mp))
+
+            # Pull controllable eigenvectors from whitened sw coordinates back to unwhitened s coordinates:
+            # covariant basis vectors transform via ms_fwd (or dual directions in nullspace via ms_inv)
+            u_task_s, _ = torch.linalg.qr(ms_inv @ vc_desc[:, :d_task_sub])
+
+            if d_task_sub < r_eff:
+                # Orthogonal complement of u_task_s inside R^{r_eff}
+                proj_null_s = torch.eye(r_eff, device=z0.device, dtype=torch.float64) - (u_task_s @ u_task_s.T)
+                un_cand, sn_cand, _ = torch.linalg.svd(proj_null_s, full_matrices=False)
+                n_null = int((sn_cand > 0.5).sum())
+                u_null_s = un_cand[:, :n_null]
+                if d_amb >= 64 and n_null > 0:
+                    # Only quench tested null directions that carry elevated unpredicted temporal innovation
+                    resid_s = s1 - (s0 @ (ms_fwd @ aw_hat @ ms_inv).T + a_std @ (ms_fwd @ bw_hat).T)
+                    unpred_v = ((u_null_s.T @ ((resid_s.T @ resid_s) / float(b_sz))) * u_null_s.T).sum(dim=-1)
+                    tot_v = ((u_null_s.T @ cov_s0) * u_null_s.T).sum(dim=-1).clamp_min(1.0e-6)
+                    keep_q = (unpred_v / tot_v) > 0.40
+                    u_null_sel = u_null_s[:, keep_q]
+                else:
+                    u_null_sel = u_null_s
+                if u_null_sel.shape[1] > 0:
+                    u_q_orth, _ = torch.linalg.qr(v_act @ u_null_sel)
+                    u_quench_64 = u_q_orth
+                else:
+                    u_quench_64 = torch.zeros((d_amb, 0), device=z0.device, dtype=torch.float64)
+            else:
+                u_quench_64 = torch.zeros((d_amb, 0), device=z0.device, dtype=torch.float64)
+
+            if u_quench_64.shape[1] > 0 and u_quench_64.shape[1] < d_amb:
+                proj_keep = torch.eye(d_amb, device=z0.device, dtype=torch.float64) - (u_quench_64 @ u_quench_64.T)
+                uk_cand, sk_cand, _ = torch.linalg.svd(proj_keep, full_matrices=False)
+                n_keep = max(1, int((sk_cand > 0.5).sum()))
+                u_keep = uk_cand[:, :n_keep].to(dtype=torch.float32)
+            else:
+                u_keep = torch.eye(d_amb, device=z0.device, dtype=torch.float32)
+            u_quench = u_quench_64.to(dtype=torch.float32)
+
+    q_keep0 = uc0 @ u_keep
+    q_keep1 = uc1 @ u_keep
+    q_keep_cat = torch.cat([q_keep0, q_keep1], dim=0)
+    keep_std = torch.sqrt(q_keep_cat.var(dim=0, unbiased=False) + 1.0e-5)
+    l_keep_floor = F.relu((float(min_task_var) ** 0.5) - keep_std).mean()
+    l_gauss = epps_pulley_sigreg(q_keep_cat, n_proj=min(96, max(16, 4 * int(u_keep.shape[1]))))
+
+    if u_quench.shape[1] > 0:
+        qn0 = uc0 @ u_quench
+        qn1 = uc1 @ u_quench
+        var_q = 0.5 * (qn0.pow(2).mean(dim=0) + qn1.pow(2).mean(dim=0))
+        l_quench = float(nullspace_weight) * (
+            F.relu(var_q - float(null_var_cap)).mean() + 0.50 * var_q.mean()
+        )
+    else:
+        l_quench = z0.new_tensor(0.0)
+
+    l_tok = z0.new_tensor(0.0)
+    if has_tokens:
+        zt_keep = _batch_center_tokens(z0) @ u_keep
+        l_tok = 0.35 * epps_pulley_sigreg(zt_keep, n_proj=64)
+
+    loss_out = l_gauss + 0.50 * l_keep_floor + l_quench + l_tok
+    return (loss_out, (u_keep, u_quench)) if return_subspace else loss_out
+
+
 # ==============================================================================
 # 3. UNIFIED CONTROLLED WORLD-MODEL HARNESS FOR ANTI-COLLAPSE ABLATIONS
 # ==============================================================================
@@ -539,6 +735,9 @@ class AntiCollapseControlledJEPA(nn.Module):
         )
         self.ha_rew = nn.Sequential(nn.Linear(cfg.ha_dim + cfg.action_dim, d // 2), nn.GELU(), nn.Linear(d // 2, 1))
         self.ha_val = nn.Sequential(nn.Linear(cfg.ha_dim * 2, d // 2), nn.GELU(), nn.Linear(d // 2, 1))
+        self._gramreg_cache0: Optional[torch.Tensor] = None
+        self._gramreg_cache1: Optional[torch.Tensor] = None
+        self._gramreg_step: int = 0
 
         # Identical Downstream Planning Readout Heads
         self.subgoal_head = nn.Sequential(
@@ -777,6 +976,17 @@ class AntiCollapseControlledJEPA(nn.Module):
                 l_reg = l_sig + self.cfg.ha_cali_weight * l_ha
             else:
                 l_reg = l_sig
+        elif m == "gramreg_kalman":
+            l_pred = F.smooth_l1_loss(z1_p.float(), z1_t.float()) + 0.7 * F.smooth_l1_loss(z2_p.float(), z2_t.float())
+            ref = (self._gramreg_cache0 is None) or (self._gramreg_step % 8 == 0)
+            lg0, self._gramreg_cache0 = controllability_kalman_gramreg_loss(
+                z0, ab[:, 0], z1_on, cached_subspace=None if ref else self._gramreg_cache0, return_subspace=True
+            )
+            lg1, self._gramreg_cache1 = controllability_kalman_gramreg_loss(
+                z1_on, ab[:, 1], z2_on, cached_subspace=None if ref else self._gramreg_cache1, return_subspace=True
+            )
+            self._gramreg_step += 1
+            l_reg = 0.55 * (lg0 + 0.5 * lg1)
         else:
             raise ValueError(f"Unhandled method {m}")
 

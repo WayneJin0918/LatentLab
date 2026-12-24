@@ -135,11 +135,14 @@ def test_robo_v2_multitask_models_and_clutter_and_generalist_star() -> None:
     from latentlab.models.robo_v2_multitask import (
         DINOWMMultiTaskV2,
         FlowDiffusion7DoFPolicy,
+        GramRegLeWMWithSFTV2,
+        GramRegWorldActionModelV2,
         LeWAMWorldActionModelV2,
         LeWMWithSFTV2,
         PlatonicINTACTZeroV2,
         RecurrentHACALIJEPAV2,
         RoboV2Config,
+        camera_blackout_precision_gate,
     )
 
     assert len(ROBO_V2_TASK_SPECS) == 10
@@ -224,6 +227,27 @@ def test_robo_v2_multitask_models_and_clutter_and_generalist_star() -> None:
         c_wam1 = m_lewam.sample_chunk(av[:1], wr[:1], pr[:1], et[:1], ode_steps=4, noise_steer_candidates=1)
         c_wam4 = m_lewam.sample_chunk(av[:1], wr[:1], pr[:1], et[:1], ode_steps=4, noise_steer_candidates=4)
         assert c_wam1.shape == (1, 5, 7) and c_wam4.shape == (1, 5, 7)
+
+    m_gr_lw = GramRegLeWMWithSFTV2(cfg)
+    loss_gr_lw, _ = m_gr_lw.compute_loss(av, wr, pr, av, wr, pr, a5, pa5, et)
+    assert torch.isfinite(loss_gr_lw)
+    loss_gr_lw.backward()
+
+    m_gr_wam = GramRegWorldActionModelV2(cfg, n_layers=2, n_heads=4)
+    loss_gr_wam, _ = m_gr_wam.compute_loss(av, wr, pr, av, wr, pr, a5, et, prev_chunk=pa5)
+    assert torch.isfinite(loss_gr_wam)
+    loss_gr_wam.backward()
+    m_gr_lw.eval()
+    m_gr_wam.eval()
+    with torch.no_grad():
+        black_cam = torch.full_like(av[:1], 12)
+        assert float(camera_blackout_precision_gate(black_cam).item()) == 0.0
+        c_gr_lw0 = m_gr_lw.act_chunk(av[:1], wr[:1], pr[:1], torch.zeros_like(pa5[:1]), et[:1])
+        c_gr_lw_bo = m_gr_lw.act_chunk(black_cam, black_cam, pr[:1], c_gr_lw0, et[:1])
+        assert c_gr_lw_bo.shape == (1, 5, 7) and torch.isfinite(c_gr_lw_bo).all()
+        c_gr_w1 = m_gr_wam.sample_chunk(av[:1], wr[:1], pr[:1], et[:1], prev_chunk=torch.zeros_like(pa5[:1]), ode_steps=4, noise_steer_candidates=1)
+        c_gr_w4 = m_gr_wam.sample_chunk(black_cam, black_cam, pr[:1], et[:1], prev_chunk=c_gr_w1, ode_steps=4, noise_steer_candidates=4)
+        assert c_gr_w1.shape == (1, 5, 7) and c_gr_w4.shape == (1, 5, 7) and torch.isfinite(c_gr_w4).all()
 
     gen = latentbench.DomainBenchEntry(
         key="g", display_name="LatentLab JEPA", domain="robo", family="JEPA", provenance="scratch", repo="LatentLab",
