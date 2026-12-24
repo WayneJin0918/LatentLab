@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Research Blog | LatentLab</title>
-  <meta name="description" content="LatentLab Research Blog — open, reproducible empirical studies on World Models (JEPA), Reinforcement Learning (RL), and scalable training recipes." />
+  <meta name="description" content="LatentLab Research Blog — open, reproducible empirical studies on World Models (JEPA) and Reinforcement Learning (RL)." />
   <meta name="theme-color" content="#FFFFFF" />
   <link rel="icon" type="image/png" href="assets/icon_latentlab.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="posts/posts.js"></script>
   <script>
     // Preserve backward compatibility for old deep-links like /LatentLab/#anti-collapse
@@ -40,26 +40,16 @@
 
     :root {
       --paper: #FFFFFF;
-      --paper-2: #F8F9FA;
-      --paper-3: #F1F3F4;
-      --ink: #202124;
-      --ink-2: #3C4043;
-      --ink-3: #5F6368;
-      --ink-4: #80868B;
-      --rule: #DADCE0;
-      --rule-2: #E8EAED;
-      --blue: #1A73E8;
-      --blue-ink: #174EA6;
-      --mint: #DCE8FD;
-      --mint-2: #CBE0FC;
-      --terra: #C96442;
-      --terra-bg: #FDF3EE;
-      --green: #1F9D55;
-      --green-bg: #E6F4EA;
-      --amber: #B45309;
-      --amber-bg: #FEF3C7;
-      --gutter: 24px;
-      --max-w: 980px;
+      --paper-subtle: #FAFAFB;
+      --ink: #111315;
+      --ink-2: #525860;
+      --ink-3: #858C94;
+      --rule: #EAECEF;
+      --rule-strong: #D6DAE0;
+      --accent: #1A73E8;
+      --accent-ink: #174EA6;
+      --gutter: 28px;
+      --max-w: 960px;
       --font-sans: "Hanken Grotesk", "Hanken Grotesk Local", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-mono: "JetBrains Mono", "JetBrains Mono Local", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -74,23 +64,13 @@
       margin: 0;
       font-family: var(--font-sans);
       font-size: 16px;
-      line-height: 1.68;
+      line-height: 1.65;
       color: var(--ink);
       background: var(--paper);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
-    a { color: var(--blue-ink); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    code {
-      font-family: var(--font-mono);
-      font-size: 0.86em;
-      background: var(--paper-2);
-      border: 1px solid var(--rule-2);
-      padding: 1px 6px;
-      border-radius: 5px;
-      color: var(--ink);
-    }
+    a { color: inherit; text-decoration: none; }
 
     /* Bilingual toggle */
     [data-en] { display: none; }
@@ -102,512 +82,295 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      min-height: 56px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--rule-2);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
     }
     .site-bar-inner {
       max-width: calc(var(--max-w) + 2 * var(--gutter));
       margin: 0 auto;
-      min-height: 56px;
-      padding: 8px var(--gutter);
+      min-height: 60px;
+      padding: 0 var(--gutter);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 16px;
     }
     .brand-link {
       display: inline-flex;
       align-items: center;
       gap: 9px;
-      font-size: 18px;
-      font-weight: 800;
+      font-size: 17px;
+      font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink);
       white-space: nowrap;
     }
-    .brand-link:hover { text-decoration: none; }
-    .brand-link span { color: var(--blue); }
-    .brand-link img { height: 24px; width: auto; }
+    .brand-link span { color: var(--accent); }
+    .brand-link img { height: 22px; width: auto; display: block; }
+
     .top-nav {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px 20px;
-      font-size: 14.5px;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .top-nav a {
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+    .top-nav a:hover,
+    .top-nav a.is-current {
+      color: var(--ink);
+    }
+    .top-nav a.is-current { font-weight: 600; }
+
+    .nav-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--rule-strong);
+      flex-shrink: 0;
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+    .lang-switch button {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 2px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+    .lang-switch button:hover { color: var(--ink-2); }
+    .lang-switch button.on {
+      color: var(--ink);
       font-weight: 600;
     }
-    .top-nav a { color: var(--ink-2); white-space: nowrap; }
-    .top-nav a:hover { color: var(--ink); text-decoration: none; }
-    .top-nav a.is-current { color: var(--ink); position: relative; }
-    .top-nav a.is-current::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -6px;
-      height: 2px;
-      background: var(--blue);
-      border-radius: 2px;
-    }
-    .gh-btn {
-      background: var(--mint);
-      color: var(--blue-ink) !important;
-      padding: 5px 13px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-    .gh-btn:hover { background: var(--mint-2); }
 
-    /* Page Container */
+    /* Main Container */
     .hub-page {
       max-width: calc(var(--max-w) + 2 * var(--gutter));
       margin: 0 auto;
-      padding: 34px var(--gutter) 84px;
+      padding: 64px var(--gutter) 96px;
     }
 
-    /* Editorial Header */
-    .hub-head-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
-    }
-    .hub-crumb {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink-3);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .hub-crumb b { color: var(--ink); }
-    .lang-pill {
-      display: inline-flex;
-      border-radius: 999px;
-      background: var(--paper-3);
-      padding: 2px;
-    }
-    .lang-pill button {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      padding: 4px 12px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--ink-2);
-      cursor: pointer;
-    }
-    .lang-pill button.on {
-      background: var(--mint);
-      color: var(--blue-ink);
-    }
-
+    /* Hero */
     .hub-hero {
-      padding-bottom: 26px;
-      border-bottom: 1px solid var(--rule-2);
-      margin-bottom: 28px;
+      padding-bottom: 44px;
+      border-bottom: 1px solid var(--rule);
     }
     .hub-hero h1 {
-      font-weight: 800;
-      font-size: clamp(32px, 4.4vw, 44px);
-      line-height: 1.14;
-      letter-spacing: -0.025em;
+      font-weight: 700;
+      font-size: clamp(32px, 4.2vw, 42px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
       margin: 0;
       color: var(--ink);
     }
     .hub-standfirst {
-      font-size: 18px;
-      line-height: 1.56;
+      font-size: 17px;
+      line-height: 1.6;
       color: var(--ink-2);
       margin: 14px 0 0;
-      max-width: 760px;
+      max-width: 600px;
+      font-weight: 400;
     }
 
-    /* Filter Row */
-    .filter-bar {
-      display: flex;
+    /* Featured Essay — Borderless Editorial Split */
+    .featured-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+      gap: 48px;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 22px;
+      padding: 44px 0;
+      border-bottom: 1px solid var(--rule);
+      transition: opacity 0.15s ease;
     }
-    .cat-pills {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .cat-btn {
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--rule);
-      background: var(--paper);
-      color: var(--ink-2);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-    }
-    .cat-btn:hover { border-color: var(--ink-3); color: var(--ink); }
-    .cat-btn.on {
-      background: var(--ink);
-      color: #FFFFFF;
-      border-color: var(--ink);
-    }
-    .cat-count {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      opacity: 0.72;
-    }
-    .quick-meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
+    .feat-meta {
       font-size: 13px;
+      font-weight: 500;
       color: var(--ink-3);
-      flex-wrap: wrap;
-    }
-    .quick-meta code {
-      font-size: 12px;
-      padding: 3px 8px;
-      background: var(--paper-2);
-    }
-
-    /* Section Label */
-    .sec-kicker {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 14px;
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-    }
-    .sec-kicker .count-note {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0;
-      text-transform: none;
-      color: var(--ink-4);
-    }
-
-    /* Featured Split Card (Editorial Hero Card) */
-    .featured-wrap { margin-bottom: 36px; }
-    .feat-card {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-      gap: 26px;
-      align-items: stretch;
-      padding: 26px;
-      border: 1px solid var(--rule-2);
-      border-radius: 16px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
-      color: inherit;
-      text-decoration: none !important;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-    }
-    .feat-card:hover {
-      border-color: #B6CFF9;
-      box-shadow: 0 12px 32px rgba(26, 115, 232, 0.08);
-      transform: translateY(-1px);
-    }
-    .feat-body {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .meta-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12.8px;
-      font-weight: 600;
-      color: var(--ink-3);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
     }
-    .post-num {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: var(--mint);
-      color: var(--blue-ink);
-    }
-    .post-num.draft {
-      background: var(--amber-bg);
-      color: var(--amber);
-    }
-    .cat-tag {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--blue-ink);
-    }
-    .cat-tag.rl { color: var(--terra); }
-    .dot-sep { color: var(--rule); }
-
     .feat-title {
-      font-size: clamp(22px, 2.4vw, 26px);
-      font-weight: 800;
+      font-size: clamp(23px, 2.5vw, 28px);
+      font-weight: 700;
       line-height: 1.28;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.022em;
       color: var(--ink);
-      margin: 0 0 12px;
+      margin: 0 0 14px;
+      transition: color 0.15s ease;
     }
-    .feat-card:hover .feat-title { color: var(--blue-ink); }
+    .featured-entry:hover .feat-title {
+      color: var(--accent-ink);
+    }
     .feat-summary {
-      font-size: 15px;
-      line-height: 1.62;
+      font-size: 15.5px;
+      line-height: 1.68;
       color: var(--ink-2);
-      margin: 0 0 18px;
+      margin: 0 0 22px;
     }
-    .feat-kpis {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 9px;
-      margin: 0 0 18px;
-    }
-    .feat-kpi {
-      background: var(--paper);
-      border: 1px solid var(--rule-2);
-      border-radius: 10px;
-      padding: 9px 11px;
-    }
-    .feat-kpi-val {
-      font-family: var(--font-mono);
-      font-size: 14.5px;
-      font-weight: 800;
-      line-height: 1.2;
-      color: var(--ink);
-    }
-    .feat-kpi-val.blue { color: var(--blue); }
-    .feat-kpi-val.green { color: var(--green); }
-    .feat-kpi-val.terra { color: var(--terra); }
-    .feat-kpi-lbl {
-      font-size: 11.5px;
-      line-height: 1.35;
-      color: var(--ink-3);
-      margin-top: 4px;
-    }
-
-    .feat-foot {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 4px;
-    }
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .pill-tag {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-3);
-      background: var(--paper-3);
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-    .read-cta {
+    .read-link {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--blue-ink);
-      white-space: nowrap;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: color 0.15s ease;
     }
-    .read-cta .arr { transition: transform 0.16s ease; }
-    .feat-card:hover .read-cta .arr,
-    .post-row:hover .read-cta .arr { transform: translateX(3px); }
+    .read-link .arr {
+      display: inline-block;
+      transition: transform 0.18s ease;
+    }
+    .featured-entry:hover .read-link {
+      color: var(--accent-ink);
+    }
+    .featured-entry:hover .read-link .arr,
+    a.index-row:hover .row-arr {
+      transform: translateX(4px);
+    }
 
-    /* Featured Media Stage */
     .feat-media {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-self: center;
       width: 100%;
-      background: #FFFFFF;
-      border: 1px solid var(--rule-2);
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
-      position: relative;
+      border: 1px solid var(--rule);
+      background: var(--paper-subtle);
     }
     .feat-media video,
     .feat-media img {
       width: 100%;
       height: auto;
-      object-fit: cover;
       aspect-ratio: 16 / 9;
+      object-fit: cover;
       display: block;
-      background: #FFFFFF;
-    }
-    .media-badge {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      background: rgba(32, 33, 36, 0.82);
-      backdrop-filter: blur(6px);
-      color: #FFFFFF;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
     }
 
-    /* Editorial Post List */
-    .feed-list {
+    /* Post Index — Quiet Hairline List */
+    .post-index {
       display: flex;
       flex-direction: column;
-      gap: 14px;
     }
-    .post-row {
+    .index-row {
       display: grid;
-      grid-template-columns: 124px minmax(0, 1fr) auto;
-      gap: 20px;
-      align-items: start;
-      padding: 20px 22px;
-      border: 1px solid var(--rule-2);
-      border-radius: 14px;
-      background: var(--paper);
-      color: inherit;
-      text-decoration: none !important;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      grid-template-columns: 144px minmax(0, 1fr) 24px;
+      gap: 24px;
+      align-items: baseline;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--rule);
+      transition: background 0.15s ease;
     }
-    a.post-row:hover {
-      border-color: #B6CFF9;
-      background: #FCFDFE;
-      box-shadow: 0 8px 24px rgba(32, 33, 36, 0.05);
-    }
-    .post-row.is-draft {
-      border-style: dashed;
-      border-color: #D5D9E0;
-      background: var(--paper-2);
-    }
-    .post-side {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-top: 2px;
-    }
-    .post-date {
-      font-size: 13px;
-      font-weight: 600;
+    .row-date {
+      font-size: 13.5px;
+      font-weight: 500;
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
-    .post-readtime {
-      font-family: var(--font-mono);
-      font-size: 11.8px;
-      color: var(--ink-4);
-    }
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      width: fit-content;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--amber-bg);
-      color: var(--amber);
-    }
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--amber);
-    }
-    .post-main h3 {
-      margin: 0 0 8px;
-      font-size: 19.5px;
-      font-weight: 700;
-      line-height: 1.3;
+    .row-main h2 {
+      margin: 0 0 6px;
+      font-size: 18.5px;
+      font-weight: 600;
+      line-height: 1.35;
       letter-spacing: -0.015em;
       color: var(--ink);
+      transition: color 0.15s ease;
     }
-    a.post-row:hover .post-main h3 { color: var(--blue-ink); }
-    .post-main p {
-      margin: 0 0 12px;
-      font-size: 14.6px;
+    a.index-row:hover .row-main h2 {
+      color: var(--accent-ink);
+    }
+    .row-main p {
+      margin: 0;
+      font-size: 14.5px;
       line-height: 1.6;
       color: var(--ink-2);
+      max-width: 640px;
     }
-    .post-action {
-      padding-top: 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
+    .row-arr {
+      font-size: 15px;
+      color: var(--ink-3);
+      justify-self: end;
+      transition: transform 0.18s ease, color 0.15s ease;
     }
-    .draft-hint {
-      font-family: var(--font-mono);
-      font-size: 11.8px;
-      color: var(--ink-4);
-      white-space: nowrap;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #FFFFFF;
-      border: 1px solid var(--rule-2);
+    a.index-row:hover .row-arr {
+      color: var(--accent-ink);
+    }
+
+    .index-row.is-draft .row-date {
+      color: var(--ink-3);
+    }
+    .index-row.is-draft .row-main h2 {
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .index-row.is-draft .row-main p {
+      color: var(--ink-3);
     }
 
     /* Footer */
     .hub-footer {
-      margin-top: 56px;
-      padding-top: 22px;
-      border-top: 1px solid var(--rule-2);
+      margin-top: 80px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--ink-3);
     }
     .footer-links {
       display: inline-flex;
       align-items: center;
-      gap: 16px;
-      font-weight: 600;
+      gap: 20px;
     }
+    .footer-links a {
+      color: var(--ink-3);
+      transition: color 0.15s ease;
+    }
+    .footer-links a:hover { color: var(--ink); }
 
     @media (max-width: 820px) {
-      .feat-card { grid-template-columns: 1fr; padding: 20px; }
+      .hub-page { padding: 44px 20px 72px; }
+      .hub-hero { padding-bottom: 32px; }
+      .featured-entry {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 32px 0;
+      }
       .feat-media { order: -1; }
-      .feat-kpis { grid-template-columns: 1fr; }
-      .post-row { grid-template-columns: 1fr; gap: 10px; padding: 18px; }
-      .post-side { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
-      .post-action { align-items: flex-start; }
+      .index-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 22px 0;
+      }
+      .row-arr { display: none; }
     }
     @media (max-width: 600px) {
-      .site-bar-inner { padding: 10px 16px; gap: 8px 12px; }
-      .hub-page { padding: 24px 16px 64px; }
-      .top-nav { width: 100%; justify-content: space-between; gap: 8px 12px; font-size: 13.5px; }
-      .top-nav a.is-current::after { bottom: -4px; }
-      .gh-btn { padding: 4px 10px; font-size: 12.5px; }
+      .site-bar-inner {
+        padding: 10px 18px;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+      }
+      .top-nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13.5px;
+      }
+      .nav-sep { display: none; }
     }
   </style>
 </head>
@@ -619,69 +382,39 @@
         <div>Latent<span>Lab</span></div>
       </a>
       <nav class="top-nav">
-        <a class="nav-lang is-current" href="index.html"><span data-zh>研究博客</span><span data-en>Blog</span></a>
-        <a class="nav-lang" href="examples.html"><span data-zh>8 个代码示例</span><span data-en>Examples</span></a>
-        <a class="nav-lang" href="roadmap.html"><span data-zh>共建路线图</span><span data-en>Roadmap</span></a>
-        <a class="gh-btn" href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="nav-lang is-current" href="index.html"><span data-zh>博客</span><span data-en>Blog</span></a>
+        <a class="nav-lang" href="examples.html"><span data-zh>示例</span><span data-en>Examples</span></a>
+        <a class="nav-lang" href="roadmap.html"><span data-zh>路线图</span><span data-en>Roadmap</span></a>
+        <a href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <span class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="btnZh" class="on">中</button>
+          <span>/</span>
+          <button type="button" id="btnEn">EN</button>
+        </span>
       </nav>
     </div>
   </header>
 
   <main class="hub-page">
-    <div class="hub-head-bar">
-      <div class="hub-crumb">
-        <b>LatentLab</b><span>›</span>
-        <span data-zh>研究博客</span>
-        <span data-en>Research Blog</span>
-      </div>
-      <div class="lang-pill" role="group" aria-label="Language">
-        <button type="button" id="btnZh" class="on">中文</button>
-        <button type="button" id="btnEn">EN</button>
-      </div>
-    </div>
-
     <section class="hub-hero">
-      <h1 data-zh>LatentLab 研究博客</h1>
-      <h1 data-en>LatentLab Research Blog</h1>
+      <h1 data-zh>研究博客</h1>
+      <h1 data-en>Research</h1>
       <p class="hub-standfirst" data-zh>
-        围绕世界模型（JEPA）与强化学习（RL）的开源可复现研究笔记：在锁定数据、算力与随机种子的公平协议下，把算法边界、干净的失败模式与稳定训练配方讲清楚。
+        关于世界模型（JEPA）与强化学习（RL）的开源可复现研究笔记。
       </p>
       <p class="hub-standfirst" data-en>
-        Open, reproducible empirical studies across World Models (JEPA) and Reinforcement Learning (RL) — dissecting algorithmic boundaries, clean failure modes, and stable training recipes under matched budgets.
+        Open, reproducible empirical notes on World Models (JEPA) and Reinforcement Learning.
       </p>
-
-      <div class="filter-bar">
-        <div class="cat-pills" id="catPills" role="tablist" aria-label="Blog topics"></div>
-        <div class="quick-meta">
-          <code>pip install latent-lab-native</code>
-        </div>
-      </div>
     </section>
 
-    <!-- Featured Post Slot -->
-    <section class="featured-wrap" id="featuredSection" hidden>
-      <div class="sec-kicker">
-        <span><span data-zh>精选长文</span><span data-en>Featured Essay</span></span>
-      </div>
-      <div id="featuredSlot"></div>
-    </section>
-
-    <!-- Post List Slot -->
-    <section id="feedSection">
-      <div class="sec-kicker">
-        <span id="feedTitle"></span>
-        <span class="count-note" id="feedCount"></span>
-      </div>
-      <div class="feed-list" id="feedSlot"></div>
-    </section>
+    <section id="featuredSlot" aria-label="Featured post"></section>
+    <section class="post-index" id="feedSlot" aria-label="All posts"></section>
 
     <footer class="hub-footer">
-      <div>
-        <span data-zh><b>LatentLab</b> · 开源研究博客与可复现评测工具箱（Apache-2.0）</span>
-        <span data-en><b>LatentLab</b> · Open Research Blog &amp; Reproducible Benchmark Suite (Apache-2.0)</span>
-      </div>
+      <span>LatentLab · Apache-2.0</span>
       <div class="footer-links">
-        <a class="nav-lang" href="examples.html"><span data-zh>代码示例</span><span data-en>Examples</span></a>
+        <a class="nav-lang" href="examples.html"><span data-zh>示例</span><span data-en>Examples</span></a>
         <a class="nav-lang" href="roadmap.html"><span data-zh>路线图</span><span data-en>Roadmap</span></a>
         <a href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
@@ -692,9 +425,7 @@
     (function () {
       "use strict";
       const root = document.documentElement;
-      const cfg = window.LATENTLAB_BLOG_CONFIG || { categories: [] };
       const posts = window.LATENTLAB_POSTS || [];
-      let curCat = "all";
 
       function isEn() { return root.getAttribute("data-lang") === "en"; }
       function langParam() { return isEn() ? "en" : "zh"; }
@@ -703,172 +434,86 @@
         return `${href.split("?")[0]}?lang=${langParam()}`;
       }
 
-      function renderCategories() {
-        const wrap = document.getElementById("catPills");
-        wrap.innerHTML = "";
-        cfg.categories.forEach(c => {
-          const cnt = c.id === "all" ? posts.length : posts.filter(p => p.category === c.id).length;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cat-btn" + (curCat === c.id ? " on" : "");
-          btn.setAttribute("role", "tab");
-          btn.setAttribute("aria-selected", curCat === c.id ? "true" : "false");
-          btn.innerHTML = `<span>${isEn() ? c.labelEn : c.labelZh}</span><span class="cat-count">${cnt}</span>`;
-          btn.addEventListener("click", () => {
-            curCat = c.id;
-            renderAll();
-          });
-          wrap.appendChild(btn);
-        });
-      }
-
-      function buildFeaturedCard(p) {
+      function buildFeatured(p) {
         const a = document.createElement("a");
-        a.className = "feat-card";
+        a.className = "featured-entry";
         a.href = postHref(p.href);
 
+        const dateStr = isEn() ? p.dateEn : p.dateZh;
         const readStr = p.readMin
-          ? (isEn() ? `${p.readMin} min read` : `约 ${p.readMin} 分钟阅读`)
+          ? (isEn() ? `${p.readMin} min read` : `${p.readMin} 分钟阅读`)
           : "";
-        const tags = (isEn() ? p.tagsEn : p.tagsZh) || [];
-        const kpisHtml = (p.kpis || []).map(k => `
-          <div class="feat-kpi">
-            <div class="feat-kpi-val ${k.tone || ""}">${k.value}</div>
-            <div class="feat-kpi-lbl">${isEn() ? k.labelEn : k.labelZh}</div>
-          </div>
-        `).join("");
+        const metaStr = readStr ? `${dateStr} · ${readStr}` : dateStr;
 
         let mediaHtml = "";
         if (p.cover && p.cover.type === "video") {
           mediaHtml = `
             <div class="feat-media">
               <video src="${p.cover.src}" poster="${p.cover.poster || ""}" autoplay loop muted playsinline preload="metadata"></video>
-              <span class="media-badge">${isEn() ? p.cover.badgeEn : p.cover.badgeZh}</span>
             </div>
           `;
         } else if (p.cover && p.cover.src) {
           mediaHtml = `
             <div class="feat-media">
               <img src="${p.cover.src}" alt="${isEn() ? p.titleEn : p.titleZh}" loading="lazy" />
-              ${p.cover.badgeZh ? `<span class="media-badge">${isEn() ? p.cover.badgeEn : p.cover.badgeZh}</span>` : ""}
             </div>
           `;
         }
 
         a.innerHTML = `
-          <div class="feat-body">
-            <div class="meta-row">
-              <span class="post-num">#${p.number}</span>
-              <span class="cat-tag ${p.category === "rl" ? "rl" : ""}">${isEn() ? p.categoryLabelEn : p.categoryLabelZh}</span>
-              <span class="dot-sep">·</span>
-              <span>${isEn() ? p.dateEn : p.dateZh}</span>
-              ${readStr ? `<span class="dot-sep">·</span><span>${readStr}</span>` : ""}
-            </div>
+          <div>
+            <div class="feat-meta">${metaStr}</div>
             <h2 class="feat-title">${isEn() ? p.titleEn : p.titleZh}</h2>
             <p class="feat-summary">${isEn() ? p.summaryEn : p.summaryZh}</p>
-            ${kpisHtml ? `<div class="feat-kpis">${kpisHtml}</div>` : ""}
-            <div class="feat-foot">
-              <div class="tag-row">${tags.map(tg => `<span class="pill-tag">${tg}</span>`).join("")}</div>
-              <span class="read-cta">${isEn() ? "Read full post" : "阅读全文"} <span class="arr">→</span></span>
-            </div>
+            <span class="read-link">${isEn() ? "Read essay" : "阅读全文"} <span class="arr">→</span></span>
           </div>
           ${mediaHtml}
         `;
         return a;
       }
 
-      function buildFeedRow(p) {
+      function buildIndexRow(p) {
         const isDraft = p.status !== "published" || !p.href;
         const el = document.createElement(isDraft ? "article" : "a");
-        el.className = "post-row" + (isDraft ? " is-draft" : "");
+        el.className = "index-row" + (isDraft ? " is-draft" : "");
         if (!isDraft) el.href = postHref(p.href);
 
-        const tags = (isEn() ? p.tagsEn : p.tagsZh) || [];
-        const readStr = p.readMin
-          ? (isEn() ? `${p.readMin} min read` : `约 ${p.readMin} 分钟`)
-          : "";
+        const dateLabel = isDraft
+          ? (isEn() ? "Upcoming" : "即将发布")
+          : (isEn() ? p.dateEn : p.dateZh);
 
         el.innerHTML = `
-          <div class="post-side">
-            <div class="meta-row" style="margin:0;">
-              <span class="post-num ${isDraft ? "draft" : ""}">#${p.number}</span>
-            </div>
-            ${isDraft
-              ? `<span class="status-badge"><span class="status-dot"></span>${isEn() ? "Drafting" : "撰写中"}</span>`
-              : `<div class="post-date">${isEn() ? p.dateEn : p.dateZh}</div>`
-            }
-            ${readStr ? `<div class="post-readtime">${readStr}</div>` : ""}
-          </div>
-          <div class="post-main">
-            <div class="meta-row" style="margin-bottom:6px;">
-              <span class="cat-tag ${p.category === "rl" ? "rl" : ""}">${isEn() ? p.categoryLabelEn : p.categoryLabelZh}</span>
-              ${isDraft ? `<span class="dot-sep">·</span><span>${isEn() ? p.dateEn : p.dateZh}</span>` : ""}
-            </div>
-            <h3>${isEn() ? p.titleEn : p.titleZh}</h3>
+          <div class="row-date">${dateLabel}</div>
+          <div class="row-main">
+            <h2>${isEn() ? p.titleEn : p.titleZh}</h2>
             <p>${isEn() ? p.summaryEn : p.summaryZh}</p>
-            <div class="tag-row">${tags.map(tg => `<span class="pill-tag">${tg}</span>`).join("")}</div>
           </div>
-          <div class="post-action">
-            ${isDraft
-              ? `<span class="draft-hint">${isEn() ? "Coming Soon" : "即将发布"}</span>`
-              : `<span class="read-cta">${isEn() ? "Read" : "阅读"} <span class="arr">→</span></span>`
-            }
-          </div>
+          <div class="row-arr" aria-hidden="true">${isDraft ? "" : "→"}</div>
         `;
         return el;
       }
 
       function renderPosts() {
-        const filtered = curCat === "all" ? posts : posts.filter(p => p.category === curCat);
-        const featured = filtered.find(p => p.featured && p.status === "published");
-        const rest = featured ? filtered.filter(p => p.id !== featured.id) : filtered;
+        const featured = posts.find(p => p.featured && p.status === "published");
+        const rest = featured ? posts.filter(p => p.id !== featured.id) : posts;
 
-        const featSec = document.getElementById("featuredSection");
         const featSlot = document.getElementById("featuredSlot");
         featSlot.innerHTML = "";
         if (featured) {
-          featSec.hidden = false;
-          featSlot.appendChild(buildFeaturedCard(featured));
+          featSlot.hidden = false;
+          featSlot.appendChild(buildFeatured(featured));
         } else {
-          featSec.hidden = true;
+          featSlot.hidden = true;
         }
 
-        const feedSec = document.getElementById("feedSection");
-        const feedTitle = document.getElementById("feedTitle");
-        const feedCount = document.getElementById("feedCount");
         const feedSlot = document.getElementById("feedSlot");
         feedSlot.innerHTML = "";
-
         if (rest.length === 0) {
-          feedSec.hidden = true;
+          feedSlot.hidden = true;
           return;
         }
-        feedSec.hidden = false;
-        if (featured) {
-          feedTitle.textContent = isEn() ? "More in the Series & Upcoming" : "系列列表与后续预告";
-        } else {
-          feedTitle.textContent = isEn() ? "Articles" : "文章列表";
-        }
-        const pubCnt = rest.filter(p => p.status === "published").length;
-        const draftCnt = rest.length - pubCnt;
-        if (isEn()) {
-          const parts = [];
-          if (pubCnt) parts.push(`${pubCnt} published`);
-          if (draftCnt) parts.push(`${draftCnt} upcoming`);
-          feedCount.textContent = parts.join(" · ");
-        } else {
-          const parts = [];
-          if (pubCnt) parts.push(`${pubCnt} 篇已发布`);
-          if (draftCnt) parts.push(`${draftCnt} 篇撰写中`);
-          feedCount.textContent = parts.join(" · ");
-        }
-
-        rest.forEach(p => feedSlot.appendChild(buildFeedRow(p)));
-      }
-
-      function renderAll() {
-        renderCategories();
-        renderPosts();
+        feedSlot.hidden = false;
+        rest.forEach(p => feedSlot.appendChild(buildIndexRow(p)));
       }
 
       function applyLang(lang, updateUrl) {
@@ -886,7 +531,7 @@
           u.searchParams.set("lang", en ? "en" : "zh");
           window.history.replaceState({}, "", u.toString());
         }
-        renderAll();
+        renderPosts();
       }
 
       document.getElementById("btnZh").addEventListener("click", () => applyLang("zh", true));

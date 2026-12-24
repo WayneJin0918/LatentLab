@@ -107,12 +107,12 @@ window.LATENTLAB_POSTS = [
     categoryLabelEn: "Reinforcement Learning",
     tagsZh: ["RL", "策略优化", "潜空间探索", "Coming Soon"],
     tagsEn: ["RL", "Policy Optimization", "Latent Exploration", "Coming Soon"],
-    titleZh: "RL 研究博客（第 02 篇）：即将发布",
-    titleEn: "Reinforcement Learning Post #02: Coming Soon",
+    titleZh: "RL 研究博客（第 02 篇）",
+    titleEn: "Reinforcement Learning — Post 02",
     summaryZh:
-      "LatentLab 第二篇深度研究博客正在撰写中，将围绕强化学习（RL）的系统实验、算法边界与稳定训练配方展开，发布后同步提供单文件复现代码与交互式实验可视化。",
+      "强化学习（RL）的系统实验、算法边界与稳定训练配方，附单文件复现代码。",
     summaryEn:
-      "Our second LatentLab deep-dive is currently being drafted, focusing on Reinforcement Learning (RL) empirical trade-offs, algorithmic failure modes, and reproducible training recipes with single-file scripts.",
+      "Empirical trade-offs, algorithmic failure modes, and reproducible training recipes for Reinforcement Learning.",
     kpis: []
   }
 ];
