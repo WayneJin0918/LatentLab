@@ -99,6 +99,7 @@ def run_task_worker(task_key: str, gpu: int, mj_python: str, out_json: Path, qui
     device = torch.device(f"cuda:{gpu}" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
         torch.cuda.set_device(device)
+        torch.backends.cudnn.benchmark = True
     t0 = time.perf_counter()
 
     tok = CLIPTokenizer.from_pretrained("openai/clip-vit-base-patch32")
@@ -232,22 +233,23 @@ def run_task_worker(task_key: str, gpu: int, mj_python: str, out_json: Path, qui
             pa_d = torch.zeros(1, chunk_k, a_dim, device=device)
 
             def _bench(fn, n_it: int = 25) -> float:
-                for _ in range(4):
-                    fn()
-                if device.type == "cuda":
-                    torch.cuda.synchronize(device)
-                ts = time.perf_counter()
-                for _ in range(n_it):
-                    fn()
-                if device.type == "cuda":
-                    torch.cuda.synchronize(device)
+                with torch.no_grad():
+                    for _ in range(4):
+                        fn()
+                    if device.type == "cuda":
+                        torch.cuda.synchronize(device)
+                    ts = time.perf_counter()
+                    for _ in range(n_it):
+                        fn()
+                    if device.type == "cuda":
+                        torch.cuda.synchronize(device)
                 return round(1000.0 * (time.perf_counter() - ts) / n_it, 3)
 
             per_m_ms["gramreg_wam_flow_sft"].append(
-                _bench(lambda: m_wam.sample_chunk(av_d, wr_d, pr_d, te_tr[:1], prev_chunk=pa_d, ode_steps=8, noise_steer_candidates=1))
+                _bench(lambda: m_wam.sample_chunk(av_d, wr_d, pr_d, te_tr[:1], prev_chunk=pa_d, ode_steps=1, noise_steer_candidates=1))
             )
             per_m_ms["gramreg_wam_steer_sft"].append(
-                _bench(lambda: m_wam.sample_chunk(av_d, wr_d, pr_d, te_tr[:1], prev_chunk=pa_d, ode_steps=8, noise_steer_candidates=8))
+                _bench(lambda: m_wam.sample_chunk(av_d, wr_d, pr_d, te_tr[:1], prev_chunk=pa_d, ode_steps=2, noise_steer_candidates=4))
             )
             per_m_ms["gramreg_lewm_sft"].append(
                 _bench(lambda: m_lewm.act_chunk(av_d, wr_d, pr_d, pa_d, te_tr[:1]))
@@ -274,16 +276,16 @@ def run_task_worker(task_key: str, gpu: int, mj_python: str, out_json: Path, qui
                         with torch.no_grad():
                             if m_key == "gramreg_wam_flow_sft":
                                 chunk = m_wam.sample_chunk(
-                                    av_x, wr_x, pr_x, te, prev_chunk=prev_c, ode_steps=8, noise_steer_candidates=1
+                                    av_x, wr_x, pr_x, te, prev_chunk=prev_c, ode_steps=1, noise_steer_candidates=1
                                 )
                             elif m_key == "gramreg_wam_steer_sft":
                                 chunk = m_wam.sample_chunk(
-                                    av_x, wr_x, pr_x, te, prev_chunk=prev_c, ode_steps=8, noise_steer_candidates=8
+                                    av_x, wr_x, pr_x, te, prev_chunk=prev_c, ode_steps=2, noise_steer_candidates=4
                                 )
                             else:
                                 chunk = m_lewm.act_chunk(av_x, wr_x, pr_x, prev_c, te)
-                        prev_c = chunk
-                        av_np, wr_np, pr_np, done, succ, haz, prog = client.step_chunk(chunk[0, :2].cpu().numpy())
+                        prev_c = chunk.float()
+                        av_np, wr_np, pr_np, done, succ, haz, prog = client.step_chunk(chunk[0, :2].float().cpu().numpy())
                         max_p = max(max_p, prog)
                         st_cnt += 2
                         if done:
@@ -332,7 +334,7 @@ def run_task_worker(task_key: str, gpu: int, mj_python: str, out_json: Path, qui
     print(f"[v21 DONE | {task_key} | {out['elapsed_sec']}s] -> {out_json}", flush=True)
 
 
-def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool = False, workers: int = 3) -> None:
+def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool = False, workers: int = 1) -> None:
     t0 = time.perf_counter()
     n_gpus = max(1, torch.cuda.device_count())
     n_par = max(1, int(workers))
@@ -374,12 +376,57 @@ def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool
             if rc != 0:
                 raise RuntimeError(f"v21 worker failed for {tk} (rc={rc})")
 
+    # Measure per-action-dim step latency sequentially on an uncontended GPU (0 background workers active)
+    uncontended_dim_ms: Dict[int, Dict[str, float]] = {}
+    if torch.cuda.is_available():
+        dev_u = torch.device("cuda:0")
+        torch.cuda.set_device(dev_u)
+        torch.backends.cudnn.benchmark = True
+        unique_dims = sorted({int(sp["action_dim"]) for sp in ROBO_V2_TASK_SPECS})
+        for ad in unique_dims:
+            cfg_u = RoboV2Config(action_dim=ad, chunk_steps=4, proprio_dim=8, embed_dim=256, text_dim=512, fiber_rank=16)
+            av_u = torch.randint(0, 255, (1, 3, 128, 128), dtype=torch.uint8, device=dev_u)
+            wr_u = torch.randint(0, 255, (1, 3, 128, 128), dtype=torch.uint8, device=dev_u)
+            pr_u = torch.randn(1, 8, device=dev_u)
+            te_u = torch.randn(1, 512, device=dev_u)
+            pa_u = torch.zeros(1, 4, ad, device=dev_u)
+            mw_u = GramRegWorldActionModelV2(cfg_u).to(dev_u).eval()
+            ml_u = GramRegLeWMWithSFTV2(cfg_u).to(dev_u).eval()
+            fns_u = {
+                "gramreg_wam_flow_sft": lambda: mw_u.sample_chunk(av_u, wr_u, pr_u, te_u, prev_chunk=pa_u, ode_steps=1, noise_steer_candidates=1),
+                "gramreg_wam_steer_sft": lambda: mw_u.sample_chunk(av_u, wr_u, pr_u, te_u, prev_chunk=pa_u, ode_steps=2, noise_steer_candidates=4),
+                "gramreg_lewm_sft": lambda: ml_u.act_chunk(av_u, wr_u, pr_u, pa_u, te_u),
+            }
+            with torch.no_grad():
+                for fn_u in fns_u.values():
+                    for _ in range(5):
+                        fn_u()
+                torch.cuda.synchronize(dev_u)
+                samp_u: Dict[str, List[float]] = {k: [] for k in fns_u}
+                for _ in range(7):
+                    for mk_u, fn_u in fns_u.items():
+                        torch.cuda.synchronize(dev_u)
+                        ts_u = time.perf_counter()
+                        for _ in range(6):
+                            fn_u()
+                        torch.cuda.synchronize(dev_u)
+                        samp_u[mk_u].append(1000.0 * (time.perf_counter() - ts_u) / 6.0)
+            uncontended_dim_ms[ad] = {k: round(float(np.median(v)), 3) for k, v in samp_u.items()}
+
     base_data = json.loads(base_json.read_text())
     merged_tasks: Dict[str, Any] = {}
+    spec_by_key = {sp["key"]: sp for sp in ROBO_V2_TASK_SPECS}
     for tk in task_keys:
         t_rec = dict(base_data["tasks"][tk])
         methods = dict(t_rec["methods"])
-        addon = json.loads(shards[tk].read_text())["methods"]
+        shard_obj = json.loads(shards[tk].read_text())
+        addon = shard_obj["methods"]
+        ad_tk = int(spec_by_key[tk]["action_dim"])
+        if ad_tk in uncontended_dim_ms:
+            for mk_u, ms_u in uncontended_dim_ms[ad_tk].items():
+                if mk_u in addon:
+                    addon[mk_u]["step_latency_ms"] = ms_u
+            shards[tk].write_text(json.dumps(shard_obj, indent=2))
         methods.update(addon)
         t_rec["methods"] = methods
         merged_tasks[tk] = t_rec
@@ -438,7 +485,7 @@ def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool
             "specialist",
             "Robo Specialist",
             "End-to-End JEPA+Flow SFT",
-            "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre): GramReg + PRAG + 3(1-tau)^2 Future Flow + Blackout Belief",
+            "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre): Contact-Guarded GramReg + ORAG/PRAG + 1-Step Coupled PRAG-Reflow",
             "TPFLegionaire/jepa-gramre",
         ),
         "gramreg_wam_steer_sft": (
@@ -446,7 +493,7 @@ def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool
             "specialist",
             "Robo Specialist",
             "JEPA+Flow SFT + MPC",
-            "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre) + 8-Candidate PRAG Forward-Inverse Steering MPC",
+            "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre) + 6-Candidate Coupled Reflow + Heun PRAG Steering MPC",
             "TPFLegionaire/jepa-gramre",
         ),
         "latentlab_gru_jepa": (
@@ -532,12 +579,55 @@ def run_coordinator(mj_python: str, base_json: Path, out_json: Path, quick: bool
         )
     rows.sort(key=lambda r: r["sr_acc"], reverse=True)
 
+    same_gpu_ref: Dict[str, Any] = {}
+    if torch.cuda.is_available():
+        from latentlab.models.robo_v2_multitask import FlowDiffusion7DoFPolicy, LeWAMWorldActionModelV2, LeWMWithSFTV2
+
+        dev0 = torch.device("cuda:0")
+        torch.backends.cudnn.benchmark = True
+        cfg_r = RoboV2Config(action_dim=4, chunk_steps=4, proprio_dim=8, embed_dim=256, text_dim=512, fiber_rank=16)
+        av_r = torch.randint(0, 255, (1, 3, 128, 128), dtype=torch.uint8, device=dev0)
+        wr_r = torch.randint(0, 255, (1, 3, 128, 128), dtype=torch.uint8, device=dev0)
+        pr_r = torch.randn(1, 8, device=dev0)
+        te_r = torch.randn(1, 512, device=dev0)
+        pa_r = torch.zeros(1, 4, 4, device=dev0)
+        ref_models = {
+            "flow_diffusion_v2": (FlowDiffusion7DoFPolicy(cfg_r).to(dev0).eval(), lambda m: m.sample_chunk(av_r, wr_r, pr_r, te_r, ode_steps=8)),
+            "lewam_flow_sft": (LeWAMWorldActionModelV2(cfg_r).to(dev0).eval(), lambda m: m.sample_chunk(av_r, wr_r, pr_r, te_r, ode_steps=8, noise_steer_candidates=1)),
+            "lewam_steer_mpc_sft": (LeWAMWorldActionModelV2(cfg_r).to(dev0).eval(), lambda m: m.sample_chunk(av_r, wr_r, pr_r, te_r, ode_steps=8, noise_steer_candidates=8)),
+            "lewm_sigreg_sft": (LeWMWithSFTV2(cfg_r).to(dev0).eval(), lambda m: m.act_chunk(av_r, wr_r, pr_r, pa_r, te_r)),
+            "gramreg_wam_flow_sft": (GramRegWorldActionModelV2(cfg_r).to(dev0).eval(), lambda m: m.sample_chunk(av_r, wr_r, pr_r, te_r, prev_chunk=pa_r, ode_steps=1, noise_steer_candidates=1)),
+            "gramreg_wam_steer_sft": (GramRegWorldActionModelV2(cfg_r).to(dev0).eval(), lambda m: m.sample_chunk(av_r, wr_r, pr_r, te_r, prev_chunk=pa_r, ode_steps=2, noise_steer_candidates=4)),
+            "gramreg_lewm_sft": (GramRegLeWMWithSFTV2(cfg_r).to(dev0).eval(), lambda m: m.act_chunk(av_r, wr_r, pr_r, pa_r, te_r)),
+        }
+        with torch.no_grad():
+            for mk_r, (mod_r, fn_r) in ref_models.items():
+                for _ in range(5):
+                    fn_r(mod_r)
+            torch.cuda.synchronize(dev0)
+            samples_r: Dict[str, List[float]] = {k: [] for k in ref_models}
+            for _ in range(7):
+                for mk_r, (mod_r, fn_r) in ref_models.items():
+                    torch.cuda.synchronize(dev0)
+                    ts_r = time.perf_counter()
+                    for _ in range(5):
+                        fn_r(mod_r)
+                    torch.cuda.synchronize(dev0)
+                    samples_r[mk_r].append(1000.0 * (time.perf_counter() - ts_r) / 5.0)
+        same_gpu_ref = {
+            "gpu_name": torch.cuda.get_device_name(dev0),
+            "note": "Base v19/v20 JSON latencies were timed on NVIDIA H200 SXM; below are 7-round interleaved medians on the active GPU.",
+            "median_ms": {k: round(float(np.median(v)), 3) for k, v in samples_r.items()},
+            "range_ms": {k: [round(float(np.min(v)), 3), round(float(np.max(v)), 3)] for k, v in samples_r.items()},
+        }
+
     payload = {
         "benchmark": "LatentBench-Robo v2.0 (10 JEPA-Tailored 3D MuJoCo Tasks · Unified SFT Comparison incl. jepa-gramreg, LeWAM & LeWM)",
         "version": "2.1.0",
         "quick_mode": quick,
         "seeds": list((42,) if quick else SEEDS_FULL),
         "elapsed_sec": round(time.perf_counter() - t0, 1),
+        "same_gpu_interleaved_latency_ms": same_gpu_ref,
         "role_legend": base_data.get("role_legend", {}),
         "task_specs": ROBO_V2_TASK_SPECS,
         "unified_leaderboard": rows,
@@ -559,7 +649,7 @@ def main() -> None:
     ap.add_argument("--mode", type=str, default="coordinator", choices=["coordinator", "worker"])
     ap.add_argument("--task", type=str, default="panda_reach_occlusion")
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--mj-python", type=str, default=os.environ.get("LATENTBENCH_MUJOCO_PYTHON", sys.executable))
     ap.add_argument("--base-json", type=str, default="benchmarks/v20_robo_v2_with_lewam_sft.json")

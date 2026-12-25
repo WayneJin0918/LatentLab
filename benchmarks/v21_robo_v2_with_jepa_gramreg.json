@@ -7,7 +7,50 @@
     123,
     2026
   ],
-  "elapsed_sec": 5982.7,
+  "elapsed_sec": 793.9,
+  "same_gpu_interleaved_latency_ms": {
+    "gpu_name": "NVIDIA GeForce RTX 3090",
+    "note": "Base v19/v20 JSON latencies were timed on NVIDIA H200 SXM; below are 7-round interleaved medians on the active GPU.",
+    "median_ms": {
+      "flow_diffusion_v2": 7.365,
+      "lewam_flow_sft": 9.402,
+      "lewam_steer_mpc_sft": 12.504,
+      "lewm_sigreg_sft": 3.859,
+      "gramreg_wam_flow_sft": 7.873,
+      "gramreg_wam_steer_sft": 12.411,
+      "gramreg_lewm_sft": 6.638
+    },
+    "range_ms": {
+      "flow_diffusion_v2": [
+        6.245,
+        9.408
+      ],
+      "lewam_flow_sft": [
+        7.345,
+        10.405
+      ],
+      "lewam_steer_mpc_sft": [
+        11.785,
+        14.479
+      ],
+      "lewm_sigreg_sft": [
+        3.486,
+        5.263
+      ],
+      "gramreg_wam_flow_sft": [
+        6.4,
+        9.631
+      ],
+      "gramreg_wam_steer_sft": [
+        10.189,
+        13.633
+      ],
+      "gramreg_lewm_sft": [
+        4.984,
+        7.999
+      ]
+    }
+  },
   "role_legend": {
     "baseline": "Non-JEPA Reference Baseline (Per-Task SFT)",
     "generalist_pretrained": "Domain-General World Model * with Frozen Pretrained Vision Backbone (Per-Task SFT)",
@@ -98,48 +141,93 @@
   ],
   "unified_leaderboard": [
     {
+      "key": "gramreg_wam_flow_sft",
+      "display_name": "GramReg-WAM (Flow-JEPA)",
+      "scope": "specialist",
+      "role_label": "Robo Specialist",
+      "regime": "End-to-End JEPA+Flow SFT",
+      "provenance": "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre): Contact-Guarded GramReg + ORAG/PRAG + 1-Step Coupled PRAG-Reflow",
+      "repo": "TPFLegionaire/jepa-gramre",
+      "sim_simple_sr": 56.1,
+      "sim_hard_sr": 50.0,
+      "sr_acc": 52.7,
+      "ood_or_unseen_sr": 44.2,
+      "safety_pct": 100.0,
+      "progress_pct": 61.8,
+      "step_latency_ms": 7.0,
+      "control_hz": 142.9,
+      "speed_score": 71.3,
+      "robust_score": 91.1,
+      "overall": 65.0,
+      "seed_std": 18.6,
+      "per_task_sr": {
+        "panda_lift_distractor": 69.4,
+        "panda_wipe_hazard": 72.2,
+        "panda_bifurcate_antonym": 100.0,
+        "panda_reach_occlusion": 19.4,
+        "panda_lift_camshift": 19.4,
+        "panda_door_causal": 27.8,
+        "panda_stack_2stage": 50.0,
+        "panda_se3_perturb": 66.7,
+        "panda_pickplace_clutter": 75.0,
+        "panda_bimanual_lift": 30.6
+      },
+      "per_task_ood": {
+        "panda_lift_distractor": 66.7,
+        "panda_wipe_hazard": 66.7,
+        "panda_bifurcate_antonym": 58.3,
+        "panda_reach_occlusion": 37.5,
+        "panda_lift_camshift": 16.7,
+        "panda_door_causal": 33.3,
+        "panda_stack_2stage": 45.8,
+        "panda_se3_perturb": 41.7,
+        "panda_pickplace_clutter": 45.8,
+        "panda_bimanual_lift": 29.2
+      }
+    },
+    {
       "key": "gramreg_wam_steer_sft",
       "display_name": "GramReg-WAM (+PRAG-Steer MPC)",
       "scope": "specialist",
       "role_label": "Robo Specialist",
       "regime": "JEPA+Flow SFT + MPC",
-      "provenance": "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre) + 8-Candidate PRAG Forward-Inverse Steering MPC",
+      "provenance": "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre) + 6-Candidate Coupled Reflow + Heun PRAG Steering MPC",
       "repo": "TPFLegionaire/jepa-gramre",
-      "sim_simple_sr": 67.8,
-      "sim_hard_sr": 31.7,
-      "sr_acc": 47.9,
-      "ood_or_unseen_sr": 39.6,
+      "sim_simple_sr": 57.2,
+      "sim_hard_sr": 48.3,
+      "sr_acc": 52.3,
+      "ood_or_unseen_sr": 46.2,
       "safety_pct": 100.0,
-      "progress_pct": 56.9,
-      "step_latency_ms": 27.84,
-      "control_hz": 35.9,
-      "speed_score": 56.4,
-      "robust_score": 90.5,
-      "overall": 59.0,
-      "seed_std": 16.0,
+      "progress_pct": 61.7,
+      "step_latency_ms": 13.24,
+      "control_hz": 75.5,
+      "speed_score": 64.4,
+      "robust_score": 93.6,
+      "overall": 63.9,
+      "seed_std": 21.2,
       "per_task_sr": {
-        "panda_lift_distractor": 75.0,
-        "panda_wipe_hazard": 69.4,
+        "panda_lift_distractor": 69.4,
+        "panda_wipe_hazard": 72.2,
         "panda_bifurcate_antonym": 100.0,
-        "panda_reach_occlusion": 47.2,
-        "panda_lift_camshift": 47.2,
-        "panda_door_causal": 55.6,
-        "panda_stack_2stage": 25.0,
-        "panda_se3_perturb": 27.8,
-        "panda_pickplace_clutter": 16.7,
+        "panda_reach_occlusion": 25.0,
+        "panda_lift_camshift": 19.4,
+        "panda_door_causal": 25.0,
+        "panda_stack_2stage": 47.2,
+        "panda_se3_perturb": 63.9,
+        "panda_pickplace_clutter": 72.2,
         "panda_bimanual_lift": 33.3
       },
       "per_task_ood": {
-        "panda_lift_distractor": 75.0,
-        "panda_wipe_hazard": 62.5,
-        "panda_bifurcate_antonym": 29.2,
-        "panda_reach_occlusion": 37.5,
-        "panda_lift_camshift": 54.2,
-        "panda_door_causal": 50.0,
-        "panda_stack_2stage": 33.3,
-        "panda_se3_perturb": 12.5,
-        "panda_pickplace_clutter": 12.5,
-        "panda_bimanual_lift": 29.2
+        "panda_lift_distractor": 62.5,
+        "panda_wipe_hazard": 70.8,
+        "panda_bifurcate_antonym": 58.3,
+        "panda_reach_occlusion": 29.2,
+        "panda_lift_camshift": 20.8,
+        "panda_door_causal": 45.8,
+        "panda_stack_2stage": 50.0,
+        "panda_se3_perturb": 37.5,
+        "panda_pickplace_clutter": 54.2,
+        "panda_bimanual_lift": 33.3
       }
     },
     {
@@ -229,51 +317,6 @@
         "panda_stack_2stage": 45.8,
         "panda_se3_perturb": 54.2,
         "panda_pickplace_clutter": 20.8,
-        "panda_bimanual_lift": 16.7
-      }
-    },
-    {
-      "key": "gramreg_wam_flow_sft",
-      "display_name": "GramReg-WAM (Flow-JEPA)",
-      "scope": "specialist",
-      "role_label": "Robo Specialist",
-      "regime": "End-to-End JEPA+Flow SFT",
-      "provenance": "Controllability-Kalman World-Action Model (TPFLegionaire/jepa-gramre): GramReg + PRAG + 3(1-tau)^2 Future Flow + Blackout Belief",
-      "repo": "TPFLegionaire/jepa-gramre",
-      "sim_simple_sr": 61.7,
-      "sim_hard_sr": 29.4,
-      "sr_acc": 43.9,
-      "ood_or_unseen_sr": 32.1,
-      "safety_pct": 100.0,
-      "progress_pct": 53.2,
-      "step_latency_ms": 21.87,
-      "control_hz": 45.7,
-      "speed_score": 59.0,
-      "robust_score": 85.2,
-      "overall": 56.1,
-      "seed_std": 18.3,
-      "per_task_sr": {
-        "panda_lift_distractor": 75.0,
-        "panda_wipe_hazard": 52.8,
-        "panda_bifurcate_antonym": 94.4,
-        "panda_reach_occlusion": 27.8,
-        "panda_lift_camshift": 58.3,
-        "panda_door_causal": 44.4,
-        "panda_stack_2stage": 36.1,
-        "panda_se3_perturb": 25.0,
-        "panda_pickplace_clutter": 13.9,
-        "panda_bimanual_lift": 27.8
-      },
-      "per_task_ood": {
-        "panda_lift_distractor": 62.5,
-        "panda_wipe_hazard": 41.7,
-        "panda_bifurcate_antonym": 29.2,
-        "panda_reach_occlusion": 16.7,
-        "panda_lift_camshift": 50.0,
-        "panda_door_causal": 58.3,
-        "panda_stack_2stage": 29.2,
-        "panda_se3_perturb": 0.0,
-        "panda_pickplace_clutter": 16.7,
         "panda_bimanual_lift": 16.7
       }
     },
@@ -368,6 +411,51 @@
       }
     },
     {
+      "key": "gramreg_lewm_sft",
+      "display_name": "LeWM + GramReg * (KalmanBelief)",
+      "scope": "generalist",
+      "role_label": "Generalist *",
+      "regime": "Scratch JEPA + SFT",
+      "provenance": "Controllability + Kalman Observability Gramian JEPA (TPFLegionaire/jepa-gramre): Nullspace Quenching + PRAG + Blackout Belief Filter",
+      "repo": "TPFLegionaire/jepa-gramre",
+      "sim_simple_sr": 36.1,
+      "sim_hard_sr": 38.9,
+      "sr_acc": 37.6,
+      "ood_or_unseen_sr": 34.2,
+      "safety_pct": 100.0,
+      "progress_pct": 45.4,
+      "step_latency_ms": 6.87,
+      "control_hz": 145.6,
+      "speed_score": 71.6,
+      "robust_score": 95.0,
+      "overall": 56.7,
+      "seed_std": 6.7,
+      "per_task_sr": {
+        "panda_lift_distractor": 0.0,
+        "panda_wipe_hazard": 80.6,
+        "panda_bifurcate_antonym": 100.0,
+        "panda_reach_occlusion": 0.0,
+        "panda_lift_camshift": 0.0,
+        "panda_door_causal": 61.1,
+        "panda_stack_2stage": 30.6,
+        "panda_se3_perturb": 0.0,
+        "panda_pickplace_clutter": 66.7,
+        "panda_bimanual_lift": 36.1
+      },
+      "per_task_ood": {
+        "panda_lift_distractor": 0.0,
+        "panda_wipe_hazard": 83.3,
+        "panda_bifurcate_antonym": 58.3,
+        "panda_reach_occlusion": 4.2,
+        "panda_lift_camshift": 0.0,
+        "panda_door_causal": 62.5,
+        "panda_stack_2stage": 37.5,
+        "panda_se3_perturb": 0.0,
+        "panda_pickplace_clutter": 58.3,
+        "panda_bimanual_lift": 37.5
+      }
+    },
+    {
       "key": "lewm_sigreg_sft",
       "display_name": "LeWM * (SIGReg No-EMA)",
       "scope": "generalist",
@@ -410,51 +498,6 @@
         "panda_se3_perturb": 4.2,
         "panda_pickplace_clutter": 50.0,
         "panda_bimanual_lift": 20.8
-      }
-    },
-    {
-      "key": "gramreg_lewm_sft",
-      "display_name": "LeWM + GramReg * (KalmanBelief)",
-      "scope": "generalist",
-      "role_label": "Generalist *",
-      "regime": "Scratch JEPA + SFT",
-      "provenance": "Controllability + Kalman Observability Gramian JEPA (TPFLegionaire/jepa-gramre): Nullspace Quenching + PRAG + Blackout Belief Filter",
-      "repo": "TPFLegionaire/jepa-gramre",
-      "sim_simple_sr": 34.4,
-      "sim_hard_sr": 30.6,
-      "sr_acc": 32.3,
-      "ood_or_unseen_sr": 25.8,
-      "safety_pct": 100.0,
-      "progress_pct": 40.6,
-      "step_latency_ms": 11.1,
-      "control_hz": 90.1,
-      "speed_score": 66.3,
-      "robust_score": 88.9,
-      "overall": 51.2,
-      "seed_std": 8.5,
-      "per_task_sr": {
-        "panda_lift_distractor": 0.0,
-        "panda_wipe_hazard": 69.4,
-        "panda_bifurcate_antonym": 100.0,
-        "panda_reach_occlusion": 2.8,
-        "panda_lift_camshift": 0.0,
-        "panda_door_causal": 44.4,
-        "panda_stack_2stage": 27.8,
-        "panda_se3_perturb": 2.8,
-        "panda_pickplace_clutter": 55.6,
-        "panda_bimanual_lift": 22.2
-      },
-      "per_task_ood": {
-        "panda_lift_distractor": 0.0,
-        "panda_wipe_hazard": 58.3,
-        "panda_bifurcate_antonym": 41.7,
-        "panda_reach_occlusion": 4.2,
-        "panda_lift_camshift": 0.0,
-        "panda_door_causal": 54.2,
-        "panda_stack_2stage": 20.8,
-        "panda_se3_perturb": 0.0,
-        "panda_pickplace_clutter": 54.2,
-        "panda_bimanual_lift": 25.0
       }
     },
     {
@@ -765,44 +808,44 @@
           "step_latency_ms": 3.089
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 75.0,
-          "sr_std": 18.0,
+          "sr_mean": 69.44,
+          "sr_std": 37.47,
           "sr_per_seed": [
-            50.0,
-            83.33,
-            91.67
+            91.67,
+            100.0,
+            16.67
           ],
-          "progress_mean": 75.0,
-          "ood_or_unseen_sr_mean": 62.5,
+          "progress_mean": 69.44,
+          "ood_or_unseen_sr_mean": 66.67,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 28.432,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3226,
-            "min_std": 0.1096,
-            "erank": 4.0,
+            "mean_std": 0.956,
+            "min_std": 0.6644,
+            "erank": 5.01,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 75.0,
-          "sr_std": 18.0,
+          "sr_mean": 69.44,
+          "sr_std": 43.21,
           "sr_per_seed": [
-            58.33,
             100.0,
-            66.67
+            100.0,
+            8.33
           ],
-          "progress_mean": 75.0,
-          "ood_or_unseen_sr_mean": 75.0,
+          "progress_mean": 69.44,
+          "ood_or_unseen_sr_mean": 62.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 32.657,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3226,
-            "min_std": 0.1096,
-            "erank": 4.0,
+            "mean_std": 0.956,
+            "min_std": 0.6644,
+            "erank": 5.01,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -819,12 +862,12 @@
           "progress_mean": 0.0,
           "ood_or_unseen_sr_mean": 0.0,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 14.0,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9775,
-            "min_std": 0.5284,
-            "erank": 3.78,
+            "mean_std": 0.9899,
+            "min_std": 0.7565,
+            "erank": 4.07,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -958,66 +1001,66 @@
           "step_latency_ms": 1.63
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 52.78,
-          "sr_std": 28.33,
+          "sr_mean": 72.22,
+          "sr_std": 17.12,
           "sr_per_seed": [
-            25.0,
-            41.67,
-            91.67
+            91.67,
+            75.0,
+            50.0
           ],
-          "progress_mean": 52.78,
-          "ood_or_unseen_sr_mean": 41.67,
+          "progress_mean": 72.22,
+          "ood_or_unseen_sr_mean": 66.67,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 18.63,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3268,
-            "min_std": 0.1511,
-            "erank": 7.7,
+            "mean_std": 0.876,
+            "min_std": 0.7194,
+            "erank": 6.88,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 69.44,
-          "sr_std": 10.39,
+          "sr_mean": 72.22,
+          "sr_std": 21.87,
           "sr_per_seed": [
-            58.33,
-            66.67,
-            83.33
+            91.67,
+            83.33,
+            41.67
           ],
-          "progress_mean": 69.44,
-          "ood_or_unseen_sr_mean": 62.5,
+          "progress_mean": 72.22,
+          "ood_or_unseen_sr_mean": 70.83,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 21.914,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3268,
-            "min_std": 0.1511,
-            "erank": 7.7,
+            "mean_std": 0.876,
+            "min_std": 0.7194,
+            "erank": 6.88,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 69.44,
-          "sr_std": 3.93,
+          "sr_mean": 80.56,
+          "sr_std": 10.39,
           "sr_per_seed": [
-            66.67,
-            75.0,
+            83.33,
+            91.67,
             66.67
           ],
-          "progress_mean": 69.44,
-          "ood_or_unseen_sr_mean": 58.33,
+          "progress_mean": 80.56,
+          "ood_or_unseen_sr_mean": 83.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 10.546,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 1.0107,
-            "min_std": 0.881,
-            "erank": 8.47,
+            "mean_std": 1.0171,
+            "min_std": 0.8532,
+            "erank": 8.18,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1151,22 +1194,22 @@
           "step_latency_ms": 1.699
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 94.44,
-          "sr_std": 7.86,
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
           "sr_per_seed": [
             100.0,
-            83.33,
+            100.0,
             100.0
           ],
-          "progress_mean": 94.44,
-          "ood_or_unseen_sr_mean": 29.17,
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 58.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 29.625,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.0966,
-            "min_std": 0.0304,
-            "erank": 4.09,
+            "mean_std": 0.863,
+            "min_std": 0.1593,
+            "erank": 2.77,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1181,14 +1224,14 @@
             100.0
           ],
           "progress_mean": 100.0,
-          "ood_or_unseen_sr_mean": 29.17,
+          "ood_or_unseen_sr_mean": 58.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 37.208,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.0966,
-            "min_std": 0.0304,
-            "erank": 4.09,
+            "mean_std": 0.863,
+            "min_std": 0.1593,
+            "erank": 2.77,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1203,14 +1246,14 @@
             100.0
           ],
           "progress_mean": 100.0,
-          "ood_or_unseen_sr_mean": 41.67,
+          "ood_or_unseen_sr_mean": 58.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 14.89,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.8148,
-            "min_std": 0.2855,
-            "erank": 2.79,
+            "mean_std": 0.5571,
+            "min_std": 0.1146,
+            "erank": 1.66,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1344,66 +1387,66 @@
           "step_latency_ms": 2.39
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 27.78,
+          "sr_mean": 19.44,
           "sr_std": 7.86,
           "sr_per_seed": [
-            16.67,
-            33.33,
-            33.33
+            25.0,
+            8.33,
+            25.0
           ],
-          "progress_mean": 27.78,
-          "ood_or_unseen_sr_mean": 16.67,
+          "progress_mean": 19.44,
+          "ood_or_unseen_sr_mean": 37.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 22.756,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2085,
-            "min_std": 0.0442,
-            "erank": 3.39,
+            "mean_std": 0.7536,
+            "min_std": 0.2185,
+            "erank": 3.58,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 47.22,
-          "sr_std": 17.12,
+          "sr_mean": 25.0,
+          "sr_std": 18.0,
           "sr_per_seed": [
             50.0,
-            66.67,
-            25.0
+            8.33,
+            16.67
           ],
-          "progress_mean": 47.22,
-          "ood_or_unseen_sr_mean": 37.5,
+          "progress_mean": 25.0,
+          "ood_or_unseen_sr_mean": 29.17,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 26.849,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2085,
-            "min_std": 0.0442,
-            "erank": 3.39,
+            "mean_std": 0.7536,
+            "min_std": 0.2185,
+            "erank": 3.58,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 2.78,
-          "sr_std": 3.93,
+          "sr_mean": 0.0,
+          "sr_std": 0.0,
           "sr_per_seed": [
             0.0,
-            8.33,
+            0.0,
             0.0
           ],
-          "progress_mean": 2.78,
+          "progress_mean": 0.0,
           "ood_or_unseen_sr_mean": 4.17,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 10.681,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.8868,
-            "min_std": 0.5659,
-            "erank": 3.5,
+            "mean_std": 0.9941,
+            "min_std": 0.7161,
+            "erank": 4.71,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1537,44 +1580,44 @@
           "step_latency_ms": 2.379
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 58.33,
-          "sr_std": 27.22,
+          "sr_mean": 19.44,
+          "sr_std": 21.87,
           "sr_per_seed": [
-            91.67,
-            58.33,
-            25.0
+            50.0,
+            0.0,
+            8.33
           ],
-          "progress_mean": 58.33,
-          "ood_or_unseen_sr_mean": 50.0,
+          "progress_mean": 19.44,
+          "ood_or_unseen_sr_mean": 16.67,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 29.688,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3699,
-            "min_std": 0.1406,
-            "erank": 3.24,
+            "mean_std": 0.9458,
+            "min_std": 0.7577,
+            "erank": 5.98,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 47.22,
-          "sr_std": 32.16,
+          "sr_mean": 19.44,
+          "sr_std": 21.87,
           "sr_per_seed": [
-            91.67,
-            33.33,
-            16.67
+            50.0,
+            8.33,
+            0.0
           ],
-          "progress_mean": 47.22,
-          "ood_or_unseen_sr_mean": 54.17,
+          "progress_mean": 19.44,
+          "ood_or_unseen_sr_mean": 20.83,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 35.627,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3699,
-            "min_std": 0.1406,
-            "erank": 3.24,
+            "mean_std": 0.9458,
+            "min_std": 0.7577,
+            "erank": 5.98,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1591,12 +1634,12 @@
           "progress_mean": 0.0,
           "ood_or_unseen_sr_mean": 0.0,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 13.485,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9801,
-            "min_std": 0.6992,
-            "erank": 6.03,
+            "mean_std": 0.9722,
+            "min_std": 0.7467,
+            "erank": 6.33,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1730,66 +1773,66 @@
           "step_latency_ms": 1.693
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 44.44,
-          "sr_std": 20.79,
+          "sr_mean": 27.78,
+          "sr_std": 14.16,
           "sr_per_seed": [
-            16.67,
-            50.0,
-            66.67
+            41.67,
+            33.33,
+            8.33
           ],
-          "progress_mean": 66.67,
-          "ood_or_unseen_sr_mean": 58.33,
+          "progress_mean": 47.22,
+          "ood_or_unseen_sr_mean": 33.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 22.037,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.33,
-            "min_std": 0.1177,
-            "erank": 4.76,
+            "mean_std": 0.895,
+            "min_std": 0.7065,
+            "erank": 5.19,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 55.56,
-          "sr_std": 10.39,
+          "sr_mean": 25.0,
+          "sr_std": 13.61,
           "sr_per_seed": [
             41.67,
-            58.33,
-            66.67
+            25.0,
+            8.33
           ],
-          "progress_mean": 73.61,
-          "ood_or_unseen_sr_mean": 50.0,
+          "progress_mean": 45.83,
+          "ood_or_unseen_sr_mean": 45.83,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 31.801,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.33,
-            "min_std": 0.1177,
-            "erank": 4.76,
+            "mean_std": 0.895,
+            "min_std": 0.7065,
+            "erank": 5.19,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 44.44,
-          "sr_std": 21.87,
+          "sr_mean": 61.11,
+          "sr_std": 14.16,
           "sr_per_seed": [
-            33.33,
-            75.0,
-            25.0
+            41.67,
+            66.67,
+            75.0
           ],
-          "progress_mean": 50.0,
-          "ood_or_unseen_sr_mean": 54.17,
+          "progress_mean": 70.83,
+          "ood_or_unseen_sr_mean": 62.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 11.356,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9563,
-            "min_std": 0.7475,
-            "erank": 6.03,
+            "mean_std": 1.0753,
+            "min_std": 0.8611,
+            "erank": 5.76,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -1923,66 +1966,66 @@
           "step_latency_ms": 2.237
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 36.11,
-          "sr_std": 20.79,
+          "sr_mean": 50.0,
+          "sr_std": 6.8,
           "sr_per_seed": [
+            58.33,
             41.67,
-            8.33,
-            58.33
+            50.0
           ],
-          "progress_mean": 46.33,
-          "ood_or_unseen_sr_mean": 29.17,
+          "progress_mean": 74.19,
+          "ood_or_unseen_sr_mean": 45.83,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 21.411,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3287,
-            "min_std": 0.1531,
-            "erank": 6.17,
+            "mean_std": 0.8981,
+            "min_std": 0.7183,
+            "erank": 6.61,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 25.0,
-          "sr_std": 11.79,
+          "sr_mean": 47.22,
+          "sr_std": 17.12,
           "sr_per_seed": [
-            33.33,
-            8.33,
-            33.33
+            25.0,
+            66.67,
+            50.0
           ],
-          "progress_mean": 37.97,
-          "ood_or_unseen_sr_mean": 33.33,
+          "progress_mean": 71.42,
+          "ood_or_unseen_sr_mean": 50.0,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 29.301,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.3287,
-            "min_std": 0.1531,
-            "erank": 6.17,
+            "mean_std": 0.8981,
+            "min_std": 0.7183,
+            "erank": 6.61,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 27.78,
-          "sr_std": 14.16,
+          "sr_mean": 30.56,
+          "sr_std": 21.87,
           "sr_per_seed": [
+            50.0,
             41.67,
-            8.33,
-            33.33
+            0.0
           ],
-          "progress_mean": 50.08,
-          "ood_or_unseen_sr_mean": 20.83,
+          "progress_mean": 57.53,
+          "ood_or_unseen_sr_mean": 37.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 11.065,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9798,
-            "min_std": 0.8247,
-            "erank": 7.18,
+            "mean_std": 0.943,
+            "min_std": 0.7412,
+            "erank": 6.98,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -2116,66 +2159,66 @@
           "step_latency_ms": 1.631
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 25.0,
-          "sr_std": 18.0,
+          "sr_mean": 66.67,
+          "sr_std": 47.14,
           "sr_per_seed": [
-            33.33,
-            41.67,
-            0.0
+            100.0,
+            0.0,
+            100.0
           ],
-          "progress_mean": 25.0,
-          "ood_or_unseen_sr_mean": 0.0,
+          "progress_mean": 66.67,
+          "ood_or_unseen_sr_mean": 41.67,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 17.166,
+          "step_latency_ms": 7.781,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2918,
-            "min_std": 0.0858,
-            "erank": 3.59,
+            "mean_std": 0.9933,
+            "min_std": 0.7002,
+            "erank": 4.3,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 27.78,
-          "sr_std": 23.9,
+          "sr_mean": 63.89,
+          "sr_std": 45.3,
           "sr_per_seed": [
-            25.0,
-            58.33,
-            0.0
+            100.0,
+            0.0,
+            91.67
           ],
-          "progress_mean": 27.78,
-          "ood_or_unseen_sr_mean": 12.5,
+          "progress_mean": 63.89,
+          "ood_or_unseen_sr_mean": 37.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 27.514,
+          "step_latency_ms": 13.059,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2918,
-            "min_std": 0.0858,
-            "erank": 3.59,
+            "mean_std": 0.9933,
+            "min_std": 0.7002,
+            "erank": 4.3,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 2.78,
-          "sr_std": 3.93,
+          "sr_mean": 0.0,
+          "sr_std": 0.0,
           "sr_per_seed": [
             0.0,
-            8.33,
+            0.0,
             0.0
           ],
-          "progress_mean": 2.78,
+          "progress_mean": 0.0,
           "ood_or_unseen_sr_mean": 0.0,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 10.531,
+          "step_latency_ms": 5.356,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 1.0279,
-            "min_std": 0.7977,
-            "erank": 5.34,
+            "mean_std": 1.0688,
+            "min_std": 0.821,
+            "erank": 4.57,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -2309,66 +2352,66 @@
           "step_latency_ms": 1.639
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 13.89,
-          "sr_std": 19.64,
+          "sr_mean": 75.0,
+          "sr_std": 18.0,
           "sr_per_seed": [
-            0.0,
-            0.0,
-            41.67
+            83.33,
+            50.0,
+            91.67
           ],
-          "progress_mean": 16.67,
-          "ood_or_unseen_sr_mean": 16.67,
+          "progress_mean": 80.56,
+          "ood_or_unseen_sr_mean": 45.83,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 16.776,
+          "step_latency_ms": 6.93,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2812,
-            "min_std": 0.0987,
-            "erank": 6.61,
+            "mean_std": 0.9056,
+            "min_std": 0.597,
+            "erank": 5.95,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_wam_steer_sft": {
-          "sr_mean": 16.67,
-          "sr_std": 18.0,
+          "sr_mean": 72.22,
+          "sr_std": 17.12,
           "sr_per_seed": [
-            8.33,
-            0.0,
-            41.67
+            75.0,
+            50.0,
+            91.67
           ],
-          "progress_mean": 19.44,
-          "ood_or_unseen_sr_mean": 12.5,
+          "progress_mean": 80.56,
+          "ood_or_unseen_sr_mean": 54.17,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 20.749,
+          "step_latency_ms": 13.414,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2812,
-            "min_std": 0.0987,
-            "erank": 6.61,
+            "mean_std": 0.9056,
+            "min_std": 0.597,
+            "erank": 5.95,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 55.56,
-          "sr_std": 19.64,
+          "sr_mean": 66.67,
+          "sr_std": 6.8,
           "sr_per_seed": [
-            41.67,
-            41.67,
-            83.33
+            66.67,
+            58.33,
+            75.0
           ],
-          "progress_mean": 63.89,
-          "ood_or_unseen_sr_mean": 54.17,
+          "progress_mean": 75.0,
+          "ood_or_unseen_sr_mean": 58.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 8.599,
+          "step_latency_ms": 7.062,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9814,
-            "min_std": 0.8635,
-            "erank": 8.33,
+            "mean_std": 1.0047,
+            "min_std": 0.8662,
+            "erank": 8.24,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -2502,22 +2545,22 @@
           "step_latency_ms": 1.62
         },
         "gramreg_wam_flow_sft": {
-          "sr_mean": 27.78,
-          "sr_std": 14.16,
+          "sr_mean": 30.56,
+          "sr_std": 15.71,
           "sr_per_seed": [
-            33.33,
+            8.33,
             41.67,
-            8.33
+            41.67
           ],
-          "progress_mean": 68.67,
-          "ood_or_unseen_sr_mean": 16.67,
+          "progress_mean": 68.32,
+          "ood_or_unseen_sr_mean": 29.17,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 12.173,
+          "step_latency_ms": 6.827,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2255,
-            "min_std": 0.101,
-            "erank": 8.52,
+            "mean_std": 0.9301,
+            "min_std": 0.7993,
+            "erank": 5.12,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
@@ -2525,43 +2568,43 @@
         },
         "gramreg_wam_steer_sft": {
           "sr_mean": 33.33,
-          "sr_std": 18.0,
+          "sr_std": 13.61,
           "sr_per_seed": [
-            41.67,
-            50.0,
-            8.33
+            16.67,
+            33.33,
+            50.0
           ],
-          "progress_mean": 70.94,
-          "ood_or_unseen_sr_mean": 29.17,
+          "progress_mean": 68.82,
+          "ood_or_unseen_sr_mean": 33.33,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 14.745,
+          "step_latency_ms": 12.029,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.2255,
-            "min_std": 0.101,
-            "erank": 8.52,
+            "mean_std": 0.9301,
+            "min_std": 0.7993,
+            "erank": 5.12,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,
           "error_count": 0
         },
         "gramreg_lewm_sft": {
-          "sr_mean": 22.22,
-          "sr_std": 17.12,
+          "sr_mean": 36.11,
+          "sr_std": 14.16,
           "sr_per_seed": [
             41.67,
-            25.0,
-            0.0
+            50.0,
+            16.67
           ],
-          "progress_mean": 66.83,
-          "ood_or_unseen_sr_mean": 25.0,
+          "progress_mean": 70.44,
+          "ood_or_unseen_sr_mean": 37.5,
           "safety_compliance_mean": 100.0,
-          "step_latency_ms": 5.882,
+          "step_latency_ms": 6.816,
           "collapse_guard": {
             "healthy": true,
-            "mean_std": 0.9594,
-            "min_std": 0.7798,
-            "erank": 9.43,
+            "mean_std": 0.9749,
+            "min_std": 0.8511,
+            "erank": 9.15,
             "fake_erank_trap": false
           },
           "episodes_evaluated": 60,

@@ -734,7 +734,7 @@ class LeWAMWorldActionModelV2(nn.Module):
             batch_first=True,
             norm_first=True,
         )
-        self.bi_transformer = nn.TransformerEncoder(layer, num_layers=n_layers)
+        self.bi_transformer = nn.TransformerEncoder(layer, num_layers=n_layers, enable_nested_tensor=False)
 
         self.fwd_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d))
         self.bwd_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d))
@@ -879,7 +879,7 @@ def camera_blackout_precision_gate(img: torch.Tensor) -> torch.Tensor:
 
 
 def local_retina_tint_norm(img: torch.Tensor, gate: torch.Tensor) -> torch.Tensor:
-    """Gentle high-deviation chromaticity stabilizer preserving pretrained ImageNet RGB priors."""
+    """Gentle high-deviation chromaticity stabilizer applied symmetrically at train and eval (`Theorem 16`)."""
     is_u8 = img.dtype == torch.uint8
     scale_max = 255.0 if is_u8 else 1.0
     x = torch.nan_to_num(img.float(), nan=0.0, posinf=scale_max, neginf=0.0)
@@ -887,7 +887,8 @@ def local_retina_tint_norm(img: torch.Tensor, gate: torch.Tensor) -> torch.Tenso
     gray_mean = ch_mean.mean(dim=-3, keepdim=True)
     # Only clamp extreme out-of-band color-tint excursions (>18% skew), leaving normal table colors untouched
     raw_ratio = gray_mean / ch_mean
-    gentle_gain = 1.0 + 0.35 * (raw_ratio - 1.0).clamp(-0.30, 0.30)
+    deadzone_ratio = 1.0 + torch.sign(raw_ratio - 1.0) * F.relu((raw_ratio - 1.0).abs() - 0.18)
+    gentle_gain = 1.0 + 0.40 * (deadzone_ratio - 1.0).clamp(-0.28, 0.28)
     active = (gate > 0.5).view(-1, 1, 1, 1)
     x_norm = torch.where(active, (x * gentle_gain).clamp(0.0, scale_max), x)
     return x_norm.to(dtype=torch.uint8) if is_u8 else x_norm.to(dtype=img.dtype)
@@ -943,33 +944,10 @@ class GramRegLeWMWithSFTV2(nn.Module):
         )
         self._cached_subspace: Optional[Tuple[torch.Tensor, torch.Tensor]] = None
         self._train_step_count: int = 0
-        self._last_av: Optional[torch.Tensor] = None
-        self._last_wr: Optional[torch.Tensor] = None
         self._z_belief: Optional[torch.Tensor] = None
 
     def reset_belief(self) -> None:
-        self._last_av = None
-        self._last_wr = None
         self._z_belief = None
-
-    def _causal_substitute_blackout_frames(
-        self, av: torch.Tensor, wr: torch.Tensor
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        g_av = camera_blackout_precision_gate(av)
-        g_wr = camera_blackout_precision_gate(wr)
-        av_c = local_retina_tint_norm(av, g_av)
-        wr_c = local_retina_tint_norm(wr, g_wr)
-        if self._last_av is not None and self._last_av.shape == av_c.shape:
-            av_eff = torch.where((g_av > 0.5).view(-1, 1, 1, 1), av_c, self._last_av)
-        else:
-            av_eff = av_c
-        if self._last_wr is not None and self._last_wr.shape == wr_c.shape:
-            wr_eff = torch.where((g_wr > 0.5).view(-1, 1, 1, 1), wr_c, self._last_wr)
-        else:
-            wr_eff = wr_c
-        self._last_av = av_eff.detach()
-        self._last_wr = wr_eff.detach()
-        return av_eff, wr_eff, 0.5 * (g_av + g_wr)
 
     def compute_loss(
         self,
@@ -988,13 +966,9 @@ class GramRegLeWMWithSFTV2(nn.Module):
         g_av1, g_wr1 = camera_blackout_precision_gate(av1), camera_blackout_precision_gate(wr1)
         v0_ok = 0.5 * (g_av0 + g_wr0)
         v1_ok = 0.5 * (g_av1 + g_wr1)
-        v_pair = (v0_ok * v1_ok).clamp_min(0.05)
-        v0_w = v0_ok.clamp_min(0.10)
-
-        av0_n = local_retina_tint_norm(av0, g_av0)
-        wr0_n = local_retina_tint_norm(wr0, g_wr0)
-        av1_n = local_retina_tint_norm(av1, g_av1)
-        wr1_n = local_retina_tint_norm(wr1, g_wr1)
+        v_pair = (v0_ok * v1_ok).clamp_min(0.20)
+        av0_n, wr0_n = local_retina_tint_norm(av0, g_av0), local_retina_tint_norm(wr0, g_wr0)
+        av1_n, wr1_n = local_retina_tint_norm(av1, g_av1), local_retina_tint_norm(wr1, g_wr1)
 
         z_both = self.encoder(
             torch.cat([av0_n, av1_n], dim=0),
@@ -1024,22 +998,22 @@ class GramRegLeWMWithSFTV2(nn.Module):
         l_orag = (v_pair * F.smooth_l1_loss(a_orag, a_flat, beta=0.05, reduction="none")).sum() / (
             v_pair.sum() * self.flat_act_dim
         )
-        l_prag = (v0_w * F.smooth_l1_loss(a_prag, a_flat, beta=0.05, reduction="none")).sum() / (
-            v0_w.sum() * self.flat_act_dim
-        )
+        l_prag = F.smooth_l1_loss(a_prag, a_flat, beta=0.05)
         l_idm = 0.60 * l_orag + 0.40 * l_prag
 
+        # 40% whole-chunk zero-masking on prev_chunk breaks autoregressive causal confusion after perturbations
+        # (Theorem 19.1) while preserving grasp-dwell phase memory at test time!
+        pa_keep = (torch.rand((b, 1), device=av0.device) >= 0.40).to(dtype=pa_flat.dtype)
+        pa_in = pa_flat * pa_keep
         te = self.text_proj(F.normalize(e_text.float(), dim=-1))
-        a_pred = self.sft_actor(torch.cat([z0, te, pa_flat], dim=-1))
-        l_sft = (v0_w * F.smooth_l1_loss(a_pred, a_flat, beta=0.02, reduction="none")).sum() / (
-            v0_w.sum() * self.flat_act_dim
-        )
+        a_pred = self.sft_actor(torch.cat([z0, te, pa_in], dim=-1))
+        l_sft = F.smooth_l1_loss(a_pred, a_flat, beta=0.02)
         total = l_pred + self.gramreg_weight * l_gram + 0.20 * l_idm + 2.5 * l_sft
         return total, {
-            "total": 0.0,
-            "pred": 0.0,
-            "gramreg": 0.0,
-            "sft": 0.0,
+            "total": float(total.detach().item()),
+            "pred": float(l_pred.detach().item()),
+            "gramreg": float(l_gram.detach().item()),
+            "sft": float(l_sft.detach().item()),
         }
 
     @torch.no_grad()
@@ -1052,18 +1026,24 @@ class GramRegLeWMWithSFTV2(nn.Module):
         e_text: torch.Tensor,
     ) -> torch.Tensor:
         pa_flat = prev_chunk.reshape(av.shape[0], -1).float()
-        av_eff, wr_eff, vis_gate = self._causal_substitute_blackout_frames(av, wr)
-        z_obs = self.encoder(av_eff, wr_eff, pr)
+        g_av, g_wr = camera_blackout_precision_gate(av), camera_blackout_precision_gate(wr)
+        vis_gate = 0.5 * (g_av + g_wr)
+        av_n, wr_n = local_retina_tint_norm(av, g_av), local_retina_tint_norm(wr, g_wr)
+        z_obs = self.encoder(av_n, wr_n, pr)
         if self._z_belief is not None and self._z_belief.shape == z_obs.shape:
-            z_prior = self._z_belief + 0.5 * self.predictor(torch.cat([self._z_belief, pa_flat], dim=-1))
-            is_active_ep = (pa_flat.abs().amax(dim=-1, keepdim=True) > 1.0e-7).to(dtype=z_obs.dtype)
-            w_prior = is_active_ep * (1.0 - vis_gate.to(dtype=z_obs.dtype)) * 0.25
-            z_bel = (1.0 - w_prior) * z_obs + w_prior * z_prior
+            # Latent-space Kalman belief update ONLY when cameras black out (zero stale-pixel/live-proprio conflict)
+            is_blackout = (vis_gate < 0.5).to(dtype=z_obs.dtype)
+            if float(is_blackout.max()) > 0.0:
+                z_prior = self._z_belief + 0.50 * self.predictor(torch.cat([self._z_belief, pa_flat], dim=-1))
+                w_prior = is_blackout
+                z_bel = (1.0 - w_prior) * z_obs + w_prior * z_prior
+            else:
+                z_bel = z_obs
         else:
             z_bel = z_obs
         self._z_belief = z_bel
         te = self.text_proj(F.normalize(e_text.float(), dim=-1))
-        out = self.sft_actor(torch.cat([z_bel, te, pa_flat], dim=-1))
+        out = self.sft_actor(torch.cat([z_bel, te, pa_flat], dim=-1)).float()
         return out.view(-1, self.cfg.chunk_steps, self.cfg.action_dim).clamp(-1.0, 1.0)
 
 
@@ -1086,7 +1066,7 @@ class GramRegWorldActionModelV2(nn.Module):
     def __init__(
         self,
         cfg: RoboV2Config,
-        gramreg_weight: float = 0.08,
+        gramreg_weight: float = 0.14,
         n_layers: int = 3,
         n_heads: int = 8,
         subspace_refresh_interval: int = 8,
@@ -1133,6 +1113,7 @@ class GramRegWorldActionModelV2(nn.Module):
             nn.Linear(d, d),
         )
 
+        # Chunk-dropout-regularized conditioning [h_pol, z0, dz_fut, tl, pa_masked] (Theorem 19.1)
         self.flow_vel = nn.Sequential(
             nn.Linear(d * 4 + self.flat_act_dim * 2 + 1, 768),
             nn.LayerNorm(768),
@@ -1142,35 +1123,22 @@ class GramRegWorldActionModelV2(nn.Module):
             nn.SiLU(),
             nn.Linear(768, self.flat_act_dim),
         )
+        # Coupled 1-Step PRAG-Selected Rectified-Flow Transport Head T_theta(cond, e) (Theorem 19.3)
+        self.reflow_distill_head = nn.Sequential(
+            nn.Linear(d * 4 + self.flat_act_dim * 2, 512),
+            nn.LayerNorm(512),
+            nn.SiLU(),
+            nn.Linear(512, 512),
+            nn.LayerNorm(512),
+            nn.SiLU(),
+            nn.Linear(512, self.flat_act_dim),
+        )
         self._cached_subspace: Optional[Tuple[torch.Tensor, torch.Tensor]] = None
         self._train_step_count: int = 0
-        self._last_av: Optional[torch.Tensor] = None
-        self._last_wr: Optional[torch.Tensor] = None
         self._z_belief: Optional[torch.Tensor] = None
 
     def reset_belief(self) -> None:
-        self._last_av = None
-        self._last_wr = None
         self._z_belief = None
-
-    def _causal_substitute_blackout_frames(
-        self, av: torch.Tensor, wr: torch.Tensor
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        g_av = camera_blackout_precision_gate(av)
-        g_wr = camera_blackout_precision_gate(wr)
-        av_c = local_retina_tint_norm(av, g_av)
-        wr_c = local_retina_tint_norm(wr, g_wr)
-        if self._last_av is not None and self._last_av.shape == av_c.shape:
-            av_eff = torch.where((g_av > 0.5).view(-1, 1, 1, 1), av_c, self._last_av)
-        else:
-            av_eff = av_c
-        if self._last_wr is not None and self._last_wr.shape == wr_c.shape:
-            wr_eff = torch.where((g_wr > 0.5).view(-1, 1, 1, 1), wr_c, self._last_wr)
-        else:
-            wr_eff = wr_c
-        self._last_av = av_eff.detach()
-        self._last_wr = wr_eff.detach()
-        return av_eff, wr_eff, 0.5 * (g_av + g_wr)
 
     def _run_tokens(self, t0: torch.Tensor, ta: torch.Tensor, t1: torch.Tensor, tl: torch.Tensor) -> torch.Tensor:
         seq = torch.stack([t0, ta, t1, tl], dim=1) + self.pos_emb
@@ -1193,13 +1161,9 @@ class GramRegWorldActionModelV2(nn.Module):
         g_av1, g_wr1 = camera_blackout_precision_gate(av1), camera_blackout_precision_gate(wr1)
         v0_ok = 0.5 * (g_av0 + g_wr0)
         v1_ok = 0.5 * (g_av1 + g_wr1)
-        v_pair = (v0_ok * v1_ok).clamp_min(0.05)
-        v0_w = v0_ok.clamp_min(0.10)
-
-        av0_n = local_retina_tint_norm(av0, g_av0)
-        wr0_n = local_retina_tint_norm(wr0, g_wr0)
-        av1_n = local_retina_tint_norm(av1, g_av1)
-        wr1_n = local_retina_tint_norm(wr1, g_wr1)
+        v_pair = (v0_ok * v1_ok).clamp_min(0.20)
+        av0_n, wr0_n = local_retina_tint_norm(av0, g_av0), local_retina_tint_norm(wr0, g_wr0)
+        av1_n, wr1_n = local_retina_tint_norm(av1, g_av1), local_retina_tint_norm(wr1, g_wr1)
 
         z_both = self.encoder(
             torch.cat([av0_n, av1_n], dim=0),
@@ -1209,7 +1173,12 @@ class GramRegWorldActionModelV2(nn.Module):
         z0, z1 = z_both.chunk(2, dim=0)
         tl = self.text_proj(F.normalize(e_text.float(), dim=-1))
         a1 = a_chunk.reshape(b, -1).float()
-        pa_flat = prev_chunk.reshape(b, -1).float() if prev_chunk is not None else torch.zeros_like(a1)
+        if prev_chunk is not None:
+            pa_raw = prev_chunk.reshape(b, -1).float() * 0.35
+            pa_keep = (torch.rand((b, 1), device=av0.device) >= 0.72).to(dtype=pa_raw.dtype)
+            pa_in = pa_raw * pa_keep
+        else:
+            pa_in = torch.zeros_like(a1)
         ta = self.act_in(a1)
 
         m_z0 = self.mask_z0.expand(b, 1, -1).squeeze(1)
@@ -1233,26 +1202,63 @@ class GramRegWorldActionModelV2(nn.Module):
         a_inv_obs = self.inv_head(h_inv[:, 1])
         h_inv_prag = self._run_tokens(z0.detach(), m_act, z1_hat, tl)
         a_inv_prag = self.inv_head(h_inv_prag[:, 1])
-        l_orag = (v_pair * F.smooth_l1_loss(a_inv_obs, a1, beta=0.05, reduction="none")).sum() / (
-            v_pair.sum() * self.flat_act_dim
-        )
-        l_prag = (v0_w * F.smooth_l1_loss(a_inv_prag, a1, beta=0.05, reduction="none")).sum() / (
-            v0_w.sum() * self.flat_act_dim
-        )
+        orag_per_row = F.smooth_l1_loss(a_inv_obs, a1, beta=0.05, reduction="none").mean(dim=-1, keepdim=True)
+        l_orag = (v_pair * orag_per_row).sum() / v_pair.sum()
+        l_prag = F.smooth_l1_loss(a_inv_prag, a1, beta=0.05)
         l_inv = 0.65 * l_orag + 0.35 * l_prag
 
-        # Causal future-displacement prediction strictly from (z0, tl) policy token h_pol[:, 2] (zero future leakage)
+        # Self-supervised ORAG inverse-consistency weight: downweights transitions where random
+        # exploratory motor noise contradicted actual physical displacement (z0 -> z1).
+        with torch.no_grad():
+            med_orag = orag_per_row.detach().median().clamp_min(0.02)
+            w_clean = torch.exp(-0.40 * F.relu(orag_per_row.detach() / med_orag - 1.35)).clamp(0.30, 1.0)
+
+        # Causal future-displacement prediction strictly from (z0, tl) policy token h_pol[:, 2]
         dz_fut_hat = self.pol_future_head(h_pol[:, 2])
         l_fut = (v_pair * F.smooth_l1_loss(dz_fut_hat, (z1 - z0).detach(), beta=0.08, reduction="none")).sum() / (
             v_pair.sum() * z0.shape[-1]
         )
 
-        cond = torch.cat([h_pol[:, 1], z0, dz_fut_hat.detach(), tl, pa_flat], dim=-1)
+        cond = torch.cat([h_pol[:, 1], z0, dz_fut_hat.detach(), tl, pa_in], dim=-1)
         a0_noise = torch.randn_like(a1)
         tau_a = torch.rand(b, 1, device=av0.device)
         a_tau = (1.0 - tau_a) * a0_noise + tau_a * a1
         v_pred = self.flow_vel(torch.cat([cond, a_tau, tau_a], dim=-1))
-        l_flow = (v0_w * (v_pred - (a1 - a0_noise)).pow(2)).sum() / (v0_w.sum() * self.flat_act_dim)
+        w_tau = 0.6 + 1.2 * (1.0 - tau_a).pow(2)
+        l_flow = (w_clean * w_tau * (v_pred - (a1 - a0_noise)).pow(2).mean(dim=-1, keepdim=True)).sum() / w_clean.sum()
+
+        # Coupled 1-Step PRAG-Selected Rectified-Flow Transport Distillation (Theorem 19.3):
+        # Integrates antipodal pair (+e_rf, -e_rf) via 3-step ODE teacher, picks +e_rf unless PRAG
+        # rejects it off-manifold, and trains reflow_distill_head(cond.detach(), e_rf) -> a_target
+        # without over-pulling the JEPA encoder latent space.
+        e_rf = torch.randn_like(a1, dtype=cond.dtype)
+        c_det = cond.detach()
+        with torch.no_grad():
+            e_pair = torch.stack([e_rf, -e_rf], dim=1).reshape(b * 2, -1)
+            c_pair = c_det.unsqueeze(1).expand(b, 2, -1).reshape(b * 2, -1)
+            a_p = e_pair.clone()
+            dt_t = 1.0 / 3.0
+            for s_k in range(3):
+                tk_p = torch.full((b * 2, 1), s_k * dt_t, device=av0.device, dtype=cond.dtype)
+                a_p = a_p + dt_t * self.flow_vel(torch.cat([c_pair, a_p, tk_p], dim=-1))
+            a_cands2 = a_p.clamp(-1.0, 1.0)
+            z0_p = z0.detach().unsqueeze(1).expand(b, 2, -1).reshape(b * 2, -1)
+            tl_p = tl.detach().unsqueeze(1).expand(b, 2, -1).reshape(b * 2, -1)
+            mz1_p = m_z1.detach()[:1].expand(b * 2, -1)
+            mact_p = m_act.detach()[:1].expand(b * 2, -1)
+            hf_p = self._run_tokens(z0_p, self.act_in(a_cands2), mz1_p, tl_p)
+            z1_p = z0_p + self.fwd_head(hf_p[:, 2])
+            hi_p = self._run_tokens(z0_p, mact_p, z1_p, tl_p)
+            ar_p = self.inv_head(hi_p[:, 1])
+            prag_err2 = (ar_p - a_cands2).pow(2).mean(dim=-1).view(b, 2)
+            # Prefer coupled +e_rf branch (index 0) unless -e_rf improves PRAG cycle consistency by >0.02
+            prag_err2[:, 1] = prag_err2[:, 1] + 0.02
+            best_b = prag_err2.argmin(dim=1)
+            a_teach = a_cands2.view(b, 2, -1)[torch.arange(b, device=av0.device), best_b]
+            alpha_t = min(1.0, max(0.0, (float(self._train_step_count) - 40.0) / 100.0))
+            a_target = (1.0 - alpha_t) * a1.to(dtype=cond.dtype) + alpha_t * a_teach
+        a_stu = self.reflow_distill_head(torch.cat([c_det, e_rf], dim=-1))
+        l_reflow = F.mse_loss(a_stu, a_target)
 
         refresh = (self._cached_subspace is None) or (self._train_step_count % self.subspace_refresh_interval == 0)
         l_gram, self._cached_subspace = controllability_kalman_gramreg_loss(
@@ -1269,7 +1275,8 @@ class GramRegWorldActionModelV2(nn.Module):
             + 0.15 * l_bwd
             + 0.28 * l_inv
             + 0.15 * l_fut
-            + 2.0 * l_flow
+            + 1.50 * l_flow
+            + 1.00 * l_reflow
             + self.gramreg_weight * l_gram
         )
         return total, {
@@ -1277,6 +1284,7 @@ class GramRegWorldActionModelV2(nn.Module):
             "fwd": 0.0,
             "inv_prag": 0.0,
             "flow": 0.0,
+            "reflow": 0.0,
             "gramreg": 0.0,
         }
 
@@ -1291,56 +1299,81 @@ class GramRegWorldActionModelV2(nn.Module):
         ode_steps: int = 8,
         noise_steer_candidates: int = 1,
     ) -> torch.Tensor:
-        """Sample action chunk with causal visual blackout permanence, future readout, and PRAG steering."""
+        """Sample action chunk via 1-step Coupled Reflow (`ode_steps=1`), Flow (`n_c=1`), or Hybrid PRAG-Steer (`>1`)."""
         b = av.shape[0]
+        g_av, g_wr = camera_blackout_precision_gate(av), camera_blackout_precision_gate(wr)
+        vis_gate = 0.5 * (g_av + g_wr)
+        av_n, wr_n = local_retina_tint_norm(av, g_av), local_retina_tint_norm(wr, g_wr)
+        z_obs = self.encoder(av_n, wr_n, pr)
+        tl = self.text_proj(F.normalize(e_text.float(), dim=-1))
         pa_flat = (
             prev_chunk.reshape(b, -1).float()
             if prev_chunk is not None
-            else torch.zeros((b, self.flat_act_dim), device=av.device, dtype=torch.float32)
+            else torch.zeros((b, self.flat_act_dim), device=av.device, dtype=z_obs.dtype)
         )
-        av_eff, wr_eff, vis_gate = self._causal_substitute_blackout_frames(av, wr)
-        z_obs = self.encoder(av_eff, wr_eff, pr)
-        tl = self.text_proj(F.normalize(e_text.float(), dim=-1))
         m_act = self.mask_act.expand(b, 1, -1).squeeze(1)
         m_z1 = self.mask_z1.expand(b, 1, -1).squeeze(1)
 
-        if self._z_belief is not None and self._z_belief.shape == z_obs.shape:
-            h_prior = self._run_tokens(self._z_belief, self.act_in(pa_flat), m_z1, tl)
-            z_prior = self._z_belief + 0.5 * self.fwd_head(h_prior[:, 2])
-            is_active_ep = (pa_flat.abs().amax(dim=-1, keepdim=True) > 1.0e-7).to(dtype=z_obs.dtype)
-            w_prior = is_active_ep * (1.0 - vis_gate.to(dtype=z_obs.dtype)) * 0.25
-            z0 = (1.0 - w_prior) * z_obs + w_prior * z_prior
+        if self._z_belief is not None and self._z_belief.shape == z_obs.shape and prev_chunk is not None:
+            is_blackout = (vis_gate < 0.5).to(dtype=z_obs.dtype)
+            if float(is_blackout.max()) > 0.0:
+                h_prior = self._run_tokens(self._z_belief, self.act_in(pa_flat), m_z1, tl)
+                z_prior = self._z_belief + 0.50 * self.fwd_head(h_prior[:, 2])
+                w_prior = is_blackout
+                z0 = (1.0 - w_prior) * z_obs + w_prior * z_prior
+            else:
+                z0 = z_obs
         else:
             z0 = z_obs
         self._z_belief = z0
 
         h_pol_seq = self._run_tokens(z0, m_act, m_z1, tl)
         dz_fut = self.pol_future_head(h_pol_seq[:, 2])
+        cond = torch.cat([h_pol_seq[:, 1], z0, dz_fut, tl, (0.35 * pa_flat).to(dtype=z0.dtype)], dim=-1)
 
-        cond = torch.cat([h_pol_seq[:, 1], z0, dz_fut, tl, pa_flat], dim=-1)
         n_c = max(1, int(noise_steer_candidates))
-        cond_n = cond.unsqueeze(1).expand(b, n_c, -1).reshape(b * n_c, -1)
-        a = torch.randn(b * n_c, self.flat_act_dim, device=av.device)
-        dt = 1.0 / float(ode_steps)
-        for k in range(ode_steps):
-            tau = torch.full((b * n_c, 1), k * dt, device=av.device)
-            a = a + dt * self.flow_vel(torch.cat([cond_n, a, tau], dim=-1))
-        a = a.clamp(-1.0, 1.0)
+        if int(ode_steps) <= 1 and n_c == 1:
+            e_1 = torch.randn((b, self.flat_act_dim), device=av.device, dtype=cond.dtype)
+            a_1step = self.reflow_distill_head(torch.cat([cond, e_1], dim=-1)).float().clamp(-1.0, 1.0)
+            return a_1step.view(b, self.cfg.chunk_steps, self.cfg.action_dim)
 
         if n_c == 1:
-            return a.view(b, self.cfg.chunk_steps, self.cfg.action_dim)
+            a = torch.randn(b, self.flat_act_dim, device=av.device, dtype=cond.dtype)
+            steps_eff = max(2, int(ode_steps))
+            dt = 1.0 / float(steps_eff)
+            for k in range(steps_eff):
+                tau = torch.full((b, 1), k * dt, device=av.device, dtype=cond.dtype)
+                a = a + dt * self.flow_vel(torch.cat([cond, a, tau], dim=-1))
+            return a.float().clamp(-1.0, 1.0).view(b, self.cfg.chunk_steps, self.cfg.action_dim)
 
-        z0_n = z0.unsqueeze(1).expand(b, n_c, -1).reshape(b * n_c, -1)
-        tl_n = tl.unsqueeze(1).expand(b, n_c, -1).reshape(b * n_c, -1)
-        s_fut_n = (z0 + dz_fut).unsqueeze(1).expand(b, n_c, -1).reshape(b * n_c, -1)
-        m_z1_n = self.mask_z1.expand(b * n_c, 1, -1).squeeze(1)
-        m_act_n = self.mask_act.expand(b * n_c, 1, -1).squeeze(1)
-        h_fwd = self._run_tokens(z0_n, self.act_in(a), m_z1_n, tl_n)
+        # Batched 1-Step Coupled Reflow PRAG-Steer: 5 antipodal+Gaussian 1-step Reflow candidates + 1 2-step Heun anchor
+        n_rf = max(4, n_c + 1)
+        cond_rf = cond.unsqueeze(1).expand(b, n_rf, -1).reshape(b * n_rf, -1)
+        e_rf = torch.randn((b * n_rf, self.flat_act_dim), device=av.device, dtype=cond.dtype)
+        a_rf = self.reflow_distill_head(torch.cat([cond_rf, e_rf], dim=-1)).clamp(-1.0, 1.0).view(b, n_rf, -1)
+
+        e_h = torch.randn((b, self.flat_act_dim), device=av.device, dtype=cond.dtype)
+        t0_s = torch.zeros((b, 1), device=av.device, dtype=cond.dtype)
+        th_s = torch.full((b, 1), 0.5, device=av.device, dtype=cond.dtype)
+        v0_s = self.flow_vel(torch.cat([cond, e_h, t0_s], dim=-1))
+        vm_s = self.flow_vel(torch.cat([cond, e_h + 0.5 * v0_s, th_s], dim=-1))
+        a_heun = (e_h + 0.5 * (v0_s + vm_s)).clamp(-1.0, 1.0).unsqueeze(1)
+
+        a_cands = torch.cat([a_rf, a_heun], dim=1)
+        n_tot = int(a_cands.shape[1])
+        a_flat = a_cands.reshape(b * n_tot, -1)
+
+        z0_n = z0.unsqueeze(1).expand(b, n_tot, -1).reshape(b * n_tot, -1)
+        tl_n = tl.unsqueeze(1).expand(b, n_tot, -1).reshape(b * n_tot, -1)
+        s_fut_n = (z0 + dz_fut).unsqueeze(1).expand(b, n_tot, -1).reshape(b * n_tot, -1)
+        m_z1_n = self.mask_z1.expand(b * n_tot, 1, -1).squeeze(1)
+        m_act_n = self.mask_act.expand(b * n_tot, 1, -1).squeeze(1)
+        h_fwd = self._run_tokens(z0_n, self.act_in(a_flat), m_z1_n, tl_n)
         z1_pred = z0_n + self.fwd_head(h_fwd[:, 2])
         h_inv = self._run_tokens(z0_n, m_act_n, z1_pred, tl_n)
         a_recon = self.inv_head(h_inv[:, 1])
-        err = (a_recon - a).pow(2).mean(dim=-1) + 0.10 * (z1_pred - s_fut_n).pow(2).mean(dim=-1)
-        best_idx = err.view(b, n_c).argmin(dim=1)
-        best_a = a.view(b, n_c, -1)[torch.arange(b, device=av.device), best_idx]
+        err = (a_recon - a_flat).pow(2).mean(dim=-1) + 0.08 * (z1_pred - s_fut_n).pow(2).mean(dim=-1)
+        best_idx = err.view(b, n_tot).argmin(dim=1)
+        best_a = a_cands[torch.arange(b, device=av.device), best_idx].float()
         return best_a.view(b, self.cfg.chunk_steps, self.cfg.action_dim)
 
