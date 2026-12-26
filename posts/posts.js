@@ -94,25 +94,50 @@ window.LATENTLAB_POSTS = [
     ]
   },
   {
-    id: "rl-series-02",
+    id: "explore-rl-in-latent-space",
     number: "02",
-    status: "drafting",
-    featured: false,
-    href: null,
-    dateZh: "撰写中 · 敬请期待",
-    dateEn: "Drafting · Coming Soon",
-    readMin: null,
+    status: "published",
+    featured: true,
+    href: "posts/explore-rl-in-latent-space.html",
+    dateZh: "2026 年 12 月 25 日",
+    dateEn: "Dec 25, 2026",
+    readMin: 10,
     category: "rl",
     categoryLabelZh: "Reinforcement Learning",
     categoryLabelEn: "Reinforcement Learning",
-    tagsZh: ["RL", "策略优化", "潜空间探索", "Coming Soon"],
-    tagsEn: ["RL", "Policy Optimization", "Latent Exploration", "Coming Soon"],
-    titleZh: "RL 研究博客（第 02 篇）",
-    titleEn: "Reinforcement Learning — Post 02",
+    tagsZh: ["Latent RL", "多模态推理", "因果检验", "并行搜索", "世界模型"],
+    tagsEn: ["Latent RL", "Multimodal", "Causal Check", "Latent Search", "World Models"],
+    titleZh: "Explore RL in Latent Space：在潜空间里做强化学习，到底卡在哪、又该怎么用",
+    titleEn: "Explore RL in Latent Space",
     summaryZh:
-      "强化学习（RL）的系统实验、算法边界与稳定训练配方，附单文件复现代码。",
+      "跨问答、视觉推理、COCO 看图、文生图、世界模型和 3D 机器人跑完 50 多组对照实验后，把「为什么去潜空间、直接跑为什么会崩、怎么验证模型没在装思考、算力到底该怎么扩」四个问题讲透。",
     summaryEn:
-      "Empirical trade-offs, algorithmic failure modes, and reproducible training recipes for Reinforcement Learning.",
-    kpis: []
+      "Across 50+ controlled runs in QA, vision, text-to-image, world models, and 3D robotics, we unpack why continuous latent RL silently breaks, how to catch fake thinking for free, and why parallel search beats serial depth.",
+    cover: {
+      type: "image",
+      src: "assets/rl_blog/fig_rl_04_serial_vs_parallel_scaling.png",
+      badgeZh: "交互式长文 · 50+ 组跨模态实测",
+      badgeEn: "Interactive Essay · 50+ Cross-Modal Runs"
+    },
+    kpis: [
+      {
+        value: "101.3 CIDEr",
+        tone: "blue",
+        labelZh: "COCO 图像描述，4 步流形内隐思考（置零掉 3.8 分）",
+        labelEn: "COCO captioning with 4 latent steps (−3.8 when zeroed)"
+      },
+      {
+        value: "56.2% → 72.9%",
+        tone: "green",
+        labelZh: "文生图潜空间搜索（N=8，无需外置奖励模型）",
+        labelEn: "Text-to-image latent search (N=8, no external RM)"
+      },
+      {
+        value: "3.05× Faster",
+        tone: "terra",
+        labelZh: "7B 通用问答反超 24-token CoT（+3.2% OOD）",
+        labelEn: "7B QA beats 24-token CoT (+3.2% OOD)"
+      }
+    ]
   }
 ];

@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Explore RL in Latent Space | LatentLab Research Blog</title>
+  <meta name="description" content="What happens when reinforcement learning moves from discrete text tokens into continuous latent space — across QA, vision, text-to-image, world models, and 3D robotics." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <link rel="icon" type="image/png" href="../assets/icon_latentlab.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "Hanken Grotesk Local";
+      src: url("../assets/fonts/HankenGrotesk.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono Local";
+      src: url("../assets/fonts/JetBrainsMono.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #FFFFFF;
+      --paper-2: #F8F9FA;
+      --paper-3: #F1F3F4;
+      --ink: #202124;
+      --ink-2: #3C4043;
+      --ink-3: #5F6368;
+      --ink-4: #80868B;
+      --rule: #DADCE0;
+      --rule-2: #E8EAED;
+      --blue: #1A73E8;
+      --blue-ink: #174EA6;
+      --mint: #DCE8FD;
+      --mint-2: #CBE0FC;
+      --terra: #C96442;
+      --green: #1F9D55;
+      --red: #D93025;
+      --gutter: 24px;
+      --measure: 760px;
+      --font-sans: "Hanken Grotesk", "Hanken Grotesk Local", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "JetBrains Mono Local", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 112px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.72;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: var(--blue-ink); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: var(--paper-2);
+      border: 1px solid var(--rule-2);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+    pre {
+      font-family: var(--font-mono);
+      font-size: 13.2px;
+      line-height: 1.6;
+      background: var(--paper-2);
+      border: 1px solid var(--rule-2);
+      border-radius: 8px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      color: var(--ink);
+      margin: 18px 0 26px;
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      border-radius: 0;
+      font-size: inherit;
+    }
+
+    /* --- Minimal Top Site Bar (Aligned with Post #01) --- */
+    .site-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule-2);
+    }
+    .site-bar-inner {
+      max-width: calc(var(--measure) + 2 * var(--gutter));
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 var(--gutter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .brand-link:hover { text-decoration: none; }
+    .brand-link span { color: var(--blue); }
+    .brand-link img { height: 24px; width: auto; }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .top-nav a { color: var(--ink-2); }
+    .top-nav a:hover { color: var(--ink); text-decoration: none; }
+    .top-nav a.is-current { color: var(--ink); position: relative; }
+    .top-nav a.is-current::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2px;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+    .gh-btn {
+      background: var(--mint);
+      color: var(--blue-ink) !important;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .gh-btn:hover { background: var(--mint-2); }
+
+    /* --- Editorial Article Page (.ar-page) --- */
+    .ar-page {
+      max-width: calc(var(--measure) + 2 * var(--gutter));
+      margin: 0 auto;
+      padding: 0 var(--gutter) 96px;
+    }
+    .ar-crumb {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-3);
+      margin: 34px 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ar-crumb a { color: var(--ink-2); font-weight: 600; }
+    .ar-crumb a:hover { color: var(--blue-ink); text-decoration: none; }
+    .ar-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ar-lang {
+      margin-left: auto;
+      display: inline-flex;
+      border-radius: 50px;
+      background: var(--paper-3);
+      padding: 2px;
+    }
+    .ar-lang button {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border: 0;
+      border-radius: 50px;
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .ar-lang button.on {
+      background: var(--mint);
+      color: var(--blue-ink);
+    }
+
+    .ar-head h1 {
+      font-weight: 700;
+      font-size: clamp(32px, 4.4vw, 44px);
+      line-height: 1.13;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .ar-standfirst {
+      font-size: 19.5px;
+      line-height: 1.44;
+      color: var(--ink-2);
+      margin: 18px 0 0;
+      font-weight: 400;
+      text-wrap: pretty;
+    }
+    .ar-authors {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 24px 0 0;
+      font-size: 14.2px;
+      color: var(--ink-2);
+    }
+    .ar-authors .av {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--rule-2);
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ar-authors .av img { width: 100%; height: 100%; object-fit: contain; }
+    .ar-links-inline {
+      margin-left: auto;
+      display: inline-flex;
+      gap: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    /* --- Sticky Horizontal Contents Bar (.ar-toc) --- */
+    .ar-toc {
+      position: sticky;
+      top: 56px;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      margin: 26px 0 32px;
+      border-top: 1px solid var(--rule-2);
+      border-bottom: 1px solid var(--rule-2);
+    }
+    .ar-toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .ar-toc ol::-webkit-scrollbar { display: none; }
+    .ar-toc li { flex: none; }
+    .ar-toc a {
+      display: block;
+      padding: 11px 0;
+      font-size: 13.6px;
+      font-weight: 600;
+      color: var(--ink-3);
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .ar-toc a:hover { color: var(--ink); text-decoration: none; }
+    .ar-toc a.active {
+      color: var(--blue-ink);
+      border-bottom-color: var(--blue);
+    }
+
+    /* --- Above-the-Fold KPI Strip --- */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 0 22px;
+    }
+    .kpi-card {
+      display: block;
+      text-decoration: none !important;
+      background: #FFFFFF;
+      border: 1px solid #E6E9EF;
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.024);
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .kpi-card:hover { border-color: #BFDBFE; transform: translateY(-1px); }
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .kpi-num.blue { color: var(--blue); }
+    .kpi-num.green { color: var(--green); }
+    .kpi-num.terra { color: var(--terra); }
+    .kpi-sub { font-size: 12.6px; color: var(--ink-3); margin-top: 4px; line-height: 1.42; }
+
+    /* --- Hero Interactive Stage (Aligned with Post #01 .ar-video) --- */
+    figure.ar-video { margin: 0 0 36px; }
+    .director-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .seg-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--paper-3);
+      padding: 2px;
+      border-radius: 50px;
+      gap: 2px;
+    }
+    .seg-pill button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.4px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .seg-pill button.on {
+      background: var(--mint);
+      color: var(--blue-ink);
+    }
+    .video-stage {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--rule-2);
+      background: #FFFFFF;
+    }
+    .video-stage canvas#heroCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #FFFFFF;
+    }
+    .hero-gallery-pane {
+      display: none;
+      padding: 16px;
+      background: #FFFFFF;
+    }
+    .hero-gallery-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .hero-shot {
+      background: #FAFBFD;
+      border: 1px solid #ECEFF1;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .hero-shot img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 5px;
+    }
+    .hero-shot-cap {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .hero-shot-cap strong { color: var(--ink); }
+    .beat-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--paper-2);
+      border-top: 1px solid var(--rule-2);
+      font-size: 12.2px;
+      color: var(--ink-3);
+      flex-wrap: wrap;
+    }
+    .beat-btn {
+      border: 0;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .beat-btn.active {
+      background: var(--mint);
+      color: var(--blue-ink);
+    }
+    .beat-track {
+      flex: 1;
+      height: 4px;
+      background: var(--rule);
+      border-radius: 2px;
+      overflow: hidden;
+      min-width: 60px;
+    }
+    .beat-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+    }
+    figure.ar-video figcaption {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.54;
+      color: var(--ink-3);
+      text-wrap: pretty;
+    }
+
+    /* --- Prose Sections --- */
+    .ar-main section { margin-bottom: 12px; }
+    .ar-main p {
+      margin: 0 0 18px;
+      color: var(--ink-2);
+      text-wrap: pretty;
+    }
+    .ar-main p strong, .ar-main li strong, .ar-main p b, .ar-main li b {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .ar-main h2 {
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.28;
+      margin: 48px 0 14px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .ar-main h3 {
+      font-size: 18.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+      margin: 28px 0 10px;
+      color: var(--ink);
+    }
+    .ar-main ul.prose-list {
+      margin: 0 0 20px;
+      padding-left: 20px;
+      color: var(--ink-2);
+    }
+    .ar-main ul.prose-list li {
+      margin-bottom: 9px;
+      text-wrap: pretty;
+    }
+    .callout-note {
+      background: var(--paper-2);
+      border-left: 3px solid var(--blue);
+      padding: 13px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 15px;
+      line-height: 1.62;
+      color: var(--ink-2);
+      margin: 20px 0 26px;
+    }
+    .callout-note.warn {
+      border-left-color: var(--terra);
+      background: #FDF9F7;
+    }
+    .callout-note strong { color: var(--ink); }
+
+    /* --- Editorial Timeline (Exact Twin of Post #01 .jepa-timeline) --- */
+    .rl-timeline {
+      position: relative;
+      margin: 20px 0 28px;
+      padding-left: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .rl-timeline::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 14px;
+      bottom: 14px;
+      width: 2px;
+      background: linear-gradient(180deg, #CBD5E1 0%, #93C5FD 55%, #1A73E8 100%);
+      border-radius: 2px;
+    }
+    .tl-item {
+      position: relative;
+      background: #FFFFFF;
+      border: 1px solid #E6E9EF;
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .tl-item:hover { border-color: #BFDBFE; transform: translateX(2px); }
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -24px;
+      top: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid #64748B;
+    }
+    .tl-item.is-now {
+      background: linear-gradient(135deg, #F5F9FF 0%, #FFFFFF 100%);
+      border-color: #BFDBFE;
+    }
+    .tl-item.is-now::before {
+      background: #1A73E8;
+      border-color: #1A73E8;
+      box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.16);
+    }
+    .tl-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 5px;
+    }
+    .tl-year {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: #334155;
+    }
+    .tl-item.is-now .tl-year { background: #1A73E8; color: #FFFFFF; }
+    .tl-tag {
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: var(--ink);
+    }
+    .tl-item p { margin: 0; font-size: 14px; line-height: 1.56; color: var(--ink-2); }
+
+    /* --- Interactive Widgets (Exact Twin of Post #01) --- */
+    .widget-box {
+      background: #FFFFFF;
+      border: 1px solid #E6E9EF;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin: 22px 0 28px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.028);
+    }
+    .widget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .widget-head h4 { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .run-btn {
+      border: 0;
+      background: #1A73E8;
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .run-btn:hover { background: #1557B0; }
+    .race-row {
+      display: grid;
+      grid-template-columns: 162px 1fr 122px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .race-row:last-child { margin-bottom: 0; }
+    .race-lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .race-track { height: 14px; background: #F1F5F9; border-radius: 999px; overflow: hidden; }
+    .race-fill { height: 100%; width: 100%; border-radius: 999px; transition: width 40ms linear; }
+    .race-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; text-align: right; color: var(--ink-2); white-space: nowrap; }
+
+    .clab-body {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    .clab-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      display: block;
+    }
+    .clab-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .clab-stat {
+      background: #F8FAFC;
+      border: 1px solid #E6E9EF;
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+    .clab-stat .k { font-size: 11.4px; color: #64748B; font-weight: 600; }
+    .clab-stat .v { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .clab-note { font-size: 13.5px; color: var(--ink-2); margin: 0; line-height: 1.54; }
+
+    /* --- Editorial Figure Chrome (Aligned with Post #01 figure.viz) --- */
+    figure.viz {
+      position: relative;
+      margin: 34px 0 38px;
+      padding: 0;
+      background: transparent;
+    }
+    .viz .vh {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .viz h4 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      line-height: 1.32;
+      text-wrap: balance;
+    }
+    .vh-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tgl-btn {
+      border: 0;
+      background: var(--mint);
+      color: var(--blue-ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 13px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .tgl-btn:hover { background: var(--mint-2); }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.8px;
+      color: var(--ink-2);
+      margin: 4px 0 12px;
+    }
+    .legend .li { display: inline-flex; align-items: center; gap: 6px; }
+    .legend .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .legend .ln { width: 14px; height: 0; border-top: 2.2px solid var(--ink); display: inline-block; }
+    .legend .ln.dash { border-top-style: dashed; }
+    .legend .ln.dot { border-top-style: dotted; }
+    figure.viz svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+      font-family: var(--font-sans);
+    }
+    .svg-mono { font-family: var(--font-mono); }
+    .svg-halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }
+    .src-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--rule-2);
+      font-size: 12.2px;
+      color: var(--ink-3);
+    }
+    .src-row b { color: var(--ink); font-weight: 700; }
+    figure.viz figcaption {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.54;
+      color: var(--ink-3);
+      text-wrap: pretty;
+    }
+
+    /* Integrated Scrubber & Live Diagnosis Strips (inside Fig 3 & Fig 4) */
+    .inline-audit-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #F8FAFC;
+      border: 1px solid #E6E9EF;
+      border-radius: 10px;
+      padding: 9px 13px;
+      margin: 10px 0 12px;
+      font-size: 13.4px;
+      color: var(--ink-2);
+    }
+    .inline-audit-bar strong { color: var(--ink); }
+    .inline-scrub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .scrub-card {
+      background: #FAFBFD;
+      border: 1px solid #E6E9EF;
+      border-radius: 10px;
+      padding: 10px 13px;
+    }
+    .scrub-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .scrub-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--mint);
+      color: var(--blue-ink);
+    }
+    .scrub-range {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      margin: 6px 0 4px;
+    }
+    .scrub-meta {
+      font-size: 12.4px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    /* Attention Strips & T2I Gallery */
+    .strip-stack { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+    .strip-card { background: #FAFBFD; border: 1px solid #ECEFF1; border-radius: 10px; padding: 8px 11px; }
+    .strip-card-head {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      font-size: 12.6px; margin-bottom: 4px; color: var(--ink-3);
+    }
+    .strip-card-head strong { color: var(--ink); }
+    .strip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .strip-cols {
+      display: grid; text-align: center; font-family: var(--font-mono);
+      font-size: 10.5px; color: var(--ink-3); margin-bottom: 3px;
+    }
+    .strip-card img { width: 100%; height: auto; display: block; border-radius: 6px; }
+
+    .t2i-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 10px 0 18px;
+    }
+    .t2i-card { background: #FAFBFD; border: 1px solid #ECEFF1; border-radius: 10px; padding: 7px; }
+    .t2i-img-box { position: relative; border-radius: 7px; overflow: hidden; }
+    .t2i-img-box img { width: 100%; height: auto; display: block; }
+    .t2i-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: rgba(255, 255, 255, 0.85); }
+    .t2i-tag-l, .t2i-tag-r {
+      position: absolute; top: 6px; font-family: var(--font-mono);
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    }
+    .t2i-tag-l { left: 6px; background: rgba(32, 33, 36, 0.78); color: #FFFFFF; }
+    .t2i-tag-r { right: 6px; background: rgba(31, 157, 85, 0.92); color: #FFFFFF; }
+    .t2i-prompt { font-size: 12.2px; font-weight: 600; color: var(--ink-2); margin-top: 6px; line-height: 1.32; }
+
+    /* --- 2x2 Key Finding Cards (Exact Twin of Post #01 .app-grid) --- */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0 26px;
+    }
+    .app-card {
+      background: #FFFFFF;
+      border: 1px solid #E6E9EF;
+      border-radius: 12px;
+      padding: 15px 17px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.025);
+    }
+    .app-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.4px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #EEF4FF;
+      color: #174EA6;
+      margin-bottom: 8px;
+    }
+    .app-card h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .app-card p { margin: 0; font-size: 13.8px; line-height: 1.56; color: var(--ink-2); }
+
+    /* --- Clean Tables & Collapsible Appendix (Exact Twin of Post #01) --- */
+    .data-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #E6E9EF;
+      border-radius: 12px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.028);
+      margin: 16px 0 24px;
+    }
+    table.clean-tb {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    table.clean-tb th {
+      text-align: left;
+      font-weight: 700;
+      font-size: 12.2px;
+      color: #475569;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 10px 13px;
+      white-space: nowrap;
+    }
+    table.clean-tb td {
+      padding: 10px 13px;
+      border-bottom: 1px solid #F1F5F9;
+      color: var(--ink-2);
+      vertical-align: top;
+      transition: background .12s ease;
+    }
+    table.clean-tb tbody tr:last-child td { border-bottom: 0; }
+    table.clean-tb tbody tr:hover td { background: #F8FBFF; }
+    table.clean-tb th.num, table.clean-tb td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    table.clean-tb tr.hl-row td { background: #F2F7FF; color: var(--ink); }
+
+    details.editorial-details {
+      margin: 22px 0 32px;
+      border: 1px solid var(--rule-2);
+      border-radius: 10px;
+      background: var(--paper);
+      padding: 12px 16px;
+    }
+    details.editorial-details summary {
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    details.editorial-details summary::-webkit-details-marker { display: none; }
+    details.editorial-details summary::after {
+      content: "Expand ↓";
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue-ink);
+      background: var(--mint);
+      padding: 3px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    details.editorial-details[open] summary::after { content: "Collapse ↑"; }
+    .table-filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 14px 0 10px;
+    }
+    .tf-btn {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.3px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .tf-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+
+    /* Quick Scenario Picker */
+    .picker-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pick-tgl {
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .pick-tgl.on { background: var(--blue); color: #FFFFFF; border-color: var(--blue); }
+    .picker-out {
+      background: #F5F9FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+    .picker-rec { font-size: 15.5px; font-weight: 800; color: var(--blue-ink); margin-bottom: 4px; }
+    .picker-why { font-size: 13.8px; color: var(--ink-2); margin: 0; line-height: 1.56; }
+
+    /* Cite & Footer */
+    .cite-wrap { position: relative; }
+    .copy-cite-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 0;
+      background: var(--mint);
+      color: var(--blue-ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .post-footer-nav {
+      margin-top: 44px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .post-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--blue-ink);
+      background: var(--mint);
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: background 0.15s;
+    }
+    .post-back-link:hover { background: var(--mint-2); text-decoration: none; }
+
+    /* Tooltip */
+    .tip {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      background: rgba(32, 33, 36, 0.95);
+      color: #FFFFFF;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 12.3px;
+      line-height: 1.45;
+      max-width: 265px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    }
+    .tip[hidden] { display: none; }
+
+    /* Bilingual toggle */
+    [data-en] { display: none; }
+    html[data-lang="en"] [data-zh] { display: none; }
+    html[data-lang="en"] [data-en] { display: revert; }
+
+    @media (max-width: 680px) {
+      .kpi-strip, .clab-body, .inline-scrub-grid, .t2i-gallery, .app-grid, .hero-gallery-grid {
+        grid-template-columns: 1fr;
+      }
+      .race-row { grid-template-columns: 126px 1fr 100px; }
+      .ar-links-inline { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimal Top Navigation -->
+  <header class="site-bar">
+    <div class="site-bar-inner">
+      <a class="brand-link nav-lang" href="../index.html">
+        <img src="../assets/icon_latentlab.png" alt="LatentLab" />
+        <div>Latent<span>Lab</span></div>
+      </a>
+      <nav class="top-nav">
+        <a class="nav-lang is-current" href="../index.html"><span data-zh>研究博客</span><span data-en>Blog</span></a>
+        <a class="nav-lang" href="../examples.html"><span data-zh>代码示例</span><span data-en>Examples</span></a>
+        <a class="nav-lang" href="../roadmap.html"><span data-zh>共建路线图</span><span data-en>Roadmap</span></a>
+        <a class="gh-btn" href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="ar-page">
+      <!-- Editorial Blog Header -->
+      <div class="ar-head">
+        <div class="ar-crumb">
+          <a class="nav-lang" href="../index.html"><span data-zh>研究博客</span><span data-en>Blog</span></a><span>›</span>
+          <span data-zh>Explore RL in Latent Space：在潜空间里做强化学习，到底卡在哪、又该怎么用</span>
+          <span data-en>Explore RL in Latent Space</span>
+        </div>
+
+        <div class="ar-eyebrow">
+          <span data-zh>2026 年 12 月 25 日</span>
+          <span data-en>Dec 25, 2026</span>
+          <div class="ar-lang" role="group" aria-label="Language">
+            <button type="button" id="btnZh" class="on">中文</button>
+            <button type="button" id="btnEn">EN</button>
+          </div>
+        </div>
+
+        <h1 data-zh>Explore RL in Latent Space：在潜空间里做强化学习，到底卡在哪、又该怎么用</h1>
+        <h1 data-en>Explore RL in Latent Space</h1>
+
+        <p class="ar-standfirst" data-zh>
+          跨问答、视觉推理、COCO 看图、文生图、世界模型和 3D 机器人跑完 50 多组对照实验后，把「为什么去潜空间、直接跑为什么会崩、怎么验证模型没在装思考、算力到底该怎么扩」四个问题讲透。
+        </p>
+        <p class="ar-standfirst" data-en>
+          Across 50+ controlled runs in QA, vision, text-to-image, world models, and 3D robotics, we unpack why continuous latent RL silently breaks, how to verify genuine reasoning, and how it actually scales.
+        </p>
+
+        <div class="ar-authors">
+          <span class="av"><img src="../assets/icon_latentlab.png" alt="LatentLab" /></span>
+          <span data-zh><b>LatentLab</b> · 开源可复现的世界模型与潜空间强化学习研究</span>
+          <span data-en><b>LatentLab</b> · Open Reproducible World Model &amp; Latent RL Research</span>
+          <span class="ar-links-inline">
+            <a class="nav-lang" href="why-jepa-what-jepa.html"><span data-zh>← 第 01 篇：Why JEPA</span><span data-en>← Post #01: Why JEPA</span></a>
+            <a href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener"><span data-zh>代码与日志 ↗</span><span data-en>Code &amp; Logs ↗</span></a>
+          </span>
+        </div>
+      </div>
+
+      <!-- Sticky Section Contents Bar -->
+      <nav class="ar-toc" aria-label="Contents">
+        <ol id="tocList">
+          <li><a href="#intro" class="active"><span data-zh>1. 背景</span><span data-en>1. Background</span></a></li>
+          <li><a href="#why-latent"><span data-zh>2. 为什么去潜空间</span><span data-en>2. Why Latent</span></a></li>
+          <li><a href="#three-fixes"><span data-zh>3. 三个修法</span><span data-en>3. Three Fixes</span></a></li>
+          <li><a href="#causal-check"><span data-zh>4. 排查假思考</span><span data-en>4. Causal Check</span></a></li>
+          <li><a href="#scaling"><span data-zh>5. 串行 vs 并行</span><span data-en>5. Scaling</span></a></li>
+          <li><a href="#world-models"><span data-zh>6. 世界模型与机器人</span><span data-en>6. World Models</span></a></li>
+          <li><a href="#takeaways"><span data-zh>7. 总结与选型</span><span data-en>7. Summary</span></a></li>
+        </ol>
+      </nav>
+
+      <div class="ar-main">
+        <!-- Above-the-Fold 3-KPI Strip -->
+        <div class="kpi-strip">
+          <a class="kpi-card" href="#scaling">
+            <div class="kpi-num blue">101.3 CIDEr</div>
+            <div class="kpi-sub">
+              <span data-zh>COCO 描述 4 步隐思考夺冠（置零掉 3.8 分）</span>
+              <span data-en>COCO captioning with 4 latent steps (−3.8 when zeroed)</span>
+            </div>
+          </a>
+          <a class="kpi-card" href="#fig-t2i">
+            <div class="kpi-num green">56.2% → 72.9%</div>
+            <div class="kpi-sub">
+              <span data-zh>文生图潜空间并行搜索（N=8，零外置奖励模型）</span>
+              <span data-en>Text-to-image parallel search (N=8, no external RM)</span>
+            </div>
+          </a>
+          <a class="kpi-card" href="#latencyRaceWidget">
+            <div class="kpi-num terra">3.05× Faster</div>
+            <div class="kpi-sub">
+              <span data-zh>7B 通用问答反超 24-token CoT（+3.2% OOD，137 ms）</span>
+              <span data-en>7B QA beats 24-token CoT (+3.2% OOD, 137 ms)</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Hero Interactive Stage (Aligned with Post #01 .ar-video) -->
+        <figure class="ar-video" id="overview">
+          <div class="director-bar">
+            <div class="seg-pill" id="heroModeTabs">
+              <button type="button" data-hmode="sim" class="on">
+                <span data-zh>交互演示：文字 CoT vs 潜空间思考与搜索</span>
+                <span data-en>Interactive Demo: Token CoT vs. Latent Thinking &amp; Search</span>
+              </button>
+              <button type="button" data-hmode="real">
+                <span data-zh>实拍效果：注意力轨迹与文生图</span>
+                <span data-en>Real Outputs: Attention &amp; Text-to-Image</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="video-stage">
+            <canvas id="heroCanvas" width="760" height="360"></canvas>
+
+            <div class="hero-gallery-pane" id="heroGallery">
+              <div class="hero-gallery-grid">
+                <div class="hero-shot">
+                  <img src="../assets/rl_blog/strip_coco_k4.png" alt="COCO latent attention trajectory" />
+                  <div class="hero-shot-cap">
+                    <strong data-zh>COCO 4 步隐思考注意力：</strong>
+                    <strong data-en>COCO 4-step latent attention: </strong>
+                    <span data-zh>先看人物（z₁）→ 冲浪板（z₂）→ 海浪与沙滩（z₃–z₄），置零掉 3.8 CIDEr。</span>
+                    <span data-en>Focuses on surfers (z₁) → surfboards (z₂) → waves &amp; beach (z₃–z₄); −3.8 CIDEr if zeroed.</span>
+                  </div>
+                </div>
+                <div class="hero-shot">
+                  <img src="../assets/rl_blog/t2i_pair_bird_clock.png" alt="Text-to-image latent search before and after" />
+                  <div class="hero-shot-cap">
+                    <strong data-zh>文生图并行搜索（N=8，零外置 RM）：</strong>
+                    <strong data-en>T2I parallel search (N=8, zero RM): </strong>
+                    <span data-zh>左 Base 漏掉关系，右自评分搜索补齐“白鸟在黑钟左侧”。</span>
+                    <span data-en>Left base drops layout; right self-scored search recovers “white bird left of black clock”.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="beat-strip" id="heroBeatStrip">
+              <button type="button" class="beat-btn active" data-beat="0">
+                <span data-zh>① 串行 Token 瓶颈</span><span data-en>1 · Token Bottleneck</span>
+              </button>
+              <button type="button" class="beat-btn" data-beat="1">
+                <span data-zh>② 流形内短程思考 (K=4)</span><span data-en>2 · On-Manifold (K=4)</span>
+              </button>
+              <button type="button" class="beat-btn" data-beat="2">
+                <span data-zh>③ 并行自评分搜索 (N=8)</span><span data-en>3 · Parallel Search (N=8)</span>
+              </button>
+              <div class="beat-track"><div class="beat-fill" id="heroBeatFill"></div></div>
+              <button type="button" class="beat-btn" id="heroReplayBtn" title="Replay">↺</button>
+            </div>
+          </div>
+
+          <figcaption>
+            <span data-zh>先用一张动图交代全文主线：离散文字 CoT 胜在精确，但通道窄、推理慢（417 ms）；把思考搬进连续潜空间后，留在流形内跑 4 步就能提速 3 倍，但真正能持续涨分的不是把隐步骤拉得越来越长，而是横向做「并行多路 + 模型自己打分」。可点击底部节点切换，或切到「实拍效果」直接看原图。</span>
+            <span data-en>The whole post in one glance: token CoT acts like a narrow digital register (417 ms), while continuous latents shine at short on-manifold depth (K=4, 3× faster) and scale best by going wide with self-scored parallel search (N=8).</span>
+          </figcaption>
+        </figure>
+
+        <!-- Section 1: Background & Historical Lineage -->
+        <section id="intro">
+          <blockquote class="callout-note" data-zh>
+            <strong>写在前面：</strong>做完上一篇 JEPA 实验后，我顺手测了一个最近大家讨论很多的问题——既然 GRPO 在文字思维链上这么好用，直接搬进连续潜空间里做强化学习，是不是换个采样头就能跑通？实际动手才发现远不是这么回事：第一版跑起来 <code>Pass@8</code> 在涨，贪心准确率却一直趴在 <code>4%</code>；后来好不容易把 3D 场景计数训到全场第一，一做置零检查又发现模型根本没在用隐向量。这篇专栏不讲空泛概念，按实验推进顺序，把我踩过的坑、零成本验证方法和最后跑出来的规律整理成一份记录，供同方向的朋友参考。
+          </blockquote>
+          <blockquote class="callout-note" data-en>
+            <strong>Motivation:</strong> Right after Post #01, we asked a simple question: GRPO scales reasoning remarkably well on discrete tokens—what happens if we move it straight into continuous latent vectors? Our first version silently stalled at <code>4%</code> greedy accuracy while <code>Pass@8</code> looked healthy; later, our #1 3D counting model turned out to be ignoring its latents completely. This post distills what broke, how to catch fake thinking for free, and what actually scales.
+          </blockquote>
+
+          <h2><span data-zh>1. 背景：为什么大家开始关注「潜空间 RL」</span><span data-en>1. Background: Two RL Threads Meeting in Latent Space</span></h2>
+
+          <p data-zh>
+            现在聊「潜空间强化学习（Latent RL）」，其实有两条原本各自发展的技术线，这两年正好交汇到了一起：一条是从控制和世界模型长出来的，另一条是从大模型推理和生成模型延伸过来的。
+          </p>
+          <p data-en>
+            Latent-space RL sits at the intersection of two lines of work that ran in parallel for decades and only recently converged—<strong>model-based control</strong> and <strong>LLM / generative RL</strong>:
+          </p>
+
+          <div class="rl-timeline">
+            <div class="tl-item">
+              <div class="tl-head">
+                <span class="tl-year">1991</span>
+                <span class="tl-tag">Dyna</span>
+                <span style="font-size:12.5px;color:#64748B;">Richard Sutton</span>
+              </div>
+              <p data-zh>最早把「真实环境交互」和「模型内部想象推演」塞进同一个 RL 循环，也留下了一个三十年绕不开的老问题：<strong>只要世界模型有一点不准，策略就会专门钻误差漏洞刷假高分</strong>。</p>
+              <p data-en>Unified real experience with imagined rollouts inside a learned model—introducing the enduring risk that <strong>policies exploit model errors</strong>.</p>
+            </div>
+            <div class="tl-item">
+              <div class="tl-head">
+                <span class="tl-year">2018 – 2023</span>
+                <span class="tl-tag">MuZero</span>
+                <span class="tl-tag">DreamerV3</span>
+                <span class="tl-tag">TD-MPC2</span>
+              </div>
+              <p data-zh>把控制 RL 从像素搬进紧凑的潜空间里：不用逐帧还原画面，直接在隐状态里规划和更新策略，样本效率很高，但一直局限在低维控制任务上。</p>
+              <p data-en>Moved control RL from raw pixels into compact latent dynamics for sample-efficient planning, mostly in low-D control.</p>
+            </div>
+            <div class="tl-item">
+              <div class="tl-head">
+                <span class="tl-year">2024 – 2025</span>
+                <span class="tl-tag">DeepSeek-R1</span>
+                <span class="tl-tag">GRPO / DAPO</span>
+                <span class="tl-tag">Coconut / CODI</span>
+              </div>
+              <p data-zh>大模型这边靠可验证奖励 + GRPO 在离散文字上跑出了强推理；同期 Coconut、CODI 开始尝试用连续隐向量替代文字草稿，但主要靠监督蒸馏，对高维 RL 怎么训稳、隐向量到底有没有真起作用，还缺少系统实测。</p>
+              <p data-en>GRPO scaled discrete token reasoning dramatically, while Coconut and CODI explored continuous thoughts via distillation—leaving RL dynamics and causal verification open.</p>
+            </div>
+            <div class="tl-item is-now">
+              <div class="tl-head">
+                <span class="tl-year">2026</span>
+                <span class="tl-tag" style="background:#E8F0FE;border-color:#BFDBFE;color:#174EA6;">LatentLab</span>
+                <span style="font-size:12.5px;color:#174EA6;font-weight:600;"><span data-zh>本文实测</span><span data-en>This Post</span></span>
+              </div>
+              <p data-zh>把两条线放到同一套基准里实打实测了一遍：覆盖<strong>问答、视觉推理、COCO、文生图、世界模型和 3D 机器人</strong>，把流形探索、黑盒排查、并行搜索和在线校准几个关键问题串成一条线。</p>
+              <p data-en>Tests both worlds side by side across <strong>QA, vision, COCO, text-to-image, world models, and 3D robotics</strong>—pinning down on-manifold exploration, causal checks, parallel search, and grounding.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Why Leave Token Space? -->
+        <section id="why-latent">
+          <h2><span data-zh>2. 先说前提：为什么不能一直靠文字思维链？</span><span data-en>2. Why Leave Token Space at All?</span></h2>
+
+          <p data-zh>
+            先讲一句公道话：离散文字（Token CoT）并不是过时了。它像一块<strong>无损的数字寄存器</strong>，做多步算术进位、写代码时非常稳，不会因为多想几步就走样。但它有两个绕不过去的硬伤——<strong>信息通道太窄，而且太慢</strong>。
+          </p>
+          <p data-en>
+            Discrete tokens act like a <strong>noiseless digital register</strong>—ideal for arithmetic and code—but they are narrow and slow. On 2D visual reasoning, forcing a model to write 24 scratchpad tokens before answering actually <em>dropped</em> accuracy from <strong><code>47.3%</code> (direct) to <code>32.1%</code></strong>: squeezing dense visual layout into a few words destroys the geometry it needs.
+          </p>
+          <p data-zh>
+            我们在 2D 视觉推理上撞见了一个很直观的反例：让视觉模型先写 24 个文字草稿再作答，准确率居然从直接回答的 <strong><code>47.3%</code> 掉到了 <code>32.1%</code></strong>。原因其实很好理解——把一张稠密的空间图像硬压成寥寥几个词，几何关系在开口之前就已经丢了一大半。
+          </p>
+          <p data-zh>
+            把四类代表性任务放在一起看（图 1），各自的主场非常清楚：<strong>纯算术还是文字 CoT 的天下（<code>64.3% vs 27.0%</code>）；但一旦进入稠密视觉、真实照片理解或对延迟敏感的通用问答，连续潜空间立刻反过来占优</strong>。在 7B 通用问答上，4 步隐思考比 24-token CoT 的 OOD 准确率高 <code>+3.2%</code>，单题耗时直接快了 <strong><code>3.05×</code></strong>（<code>137 ms</code> vs <code>417 ms</code>）。
+          </p>
+          <p data-en>
+            Comparing four task families side by side (Figure 1) draws a crisp boundary: <strong>exact math stays with tokens, while dense vision, real COCO photos, and 7B general QA flip to continuous latents</strong>—beating 24-token CoT by <code>+3.2%</code> OOD while running <strong><code>3.05×</code> faster</strong> (<code>137 ms</code> vs <code>417 ms</code>).
+          </p>
+
+          <!-- Interactive Widget 1: Live 7B Latency Race (Exact Twin of Post #01) -->
+          <div class="widget-box" id="latencyRaceWidget">
+            <div class="widget-head">
+              <h4>
+                <span data-zh>实时体感：7B 通用问答单题耗时赛跑（5× 慢放实测时间）</span>
+                <span data-en>Live Latency Race: 7B General QA per Prompt (5× Slow-Motion)</span>
+              </h4>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="raceClock" style="font-family:var(--font-mono);font-size:12.5px;color:#5F6368;">0 ms</span>
+                <button type="button" class="run-btn" id="runRaceBtn"><span data-zh>▶ 运行一次</span><span data-en>▶ Run Race</span></button>
+              </div>
+            </div>
+            <div class="race-row">
+              <div class="race-lbl">Direct RL (K=0)</div>
+              <div class="race-track"><div class="race-fill" id="rf-dir" style="background:#C96442;"></div></div>
+              <div class="race-val" id="rv-dir">35 ms · 18.4%</div>
+            </div>
+            <div class="race-row">
+              <div class="race-lbl" style="color:#174EA6;font-weight:700;">Latent RL (K=4)</div>
+              <div class="race-track"><div class="race-fill" id="rf-lat" style="background:#1A73E8;"></div></div>
+              <div class="race-val" id="rv-lat" style="color:#1A73E8;">137 ms · 21.3%</div>
+            </div>
+            <div class="race-row">
+              <div class="race-lbl">Token CoT (24 tok)</div>
+              <div class="race-track"><div class="race-fill" id="rf-cot" style="background:#94A3B8;"></div></div>
+              <div class="race-val" id="rv-cot">417 ms · 18.1%</div>
+            </div>
+          </div>
+
+          <!-- Figure 1 -->
+          <figure class="viz" id="fig-compare">
+            <div class="vh">
+              <h4 id="f1-title">Where Latent RL Helps vs. Token CoT</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="f1-tabs">
+                  <button type="button" data-mode="flip" class="on"><span data-zh>跨任务对比</span><span data-en>By Task</span></button>
+                  <button type="button" data-mode="pareto"><span data-zh>7B 速度 vs 精度</span><span data-en>7B Latency</span></button>
+                </div>
+                <button type="button" class="tgl-btn" id="f1-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
+              </div>
+            </div>
+            <div class="legend" id="f1-legend"></div>
+            <div id="f1-svg-wrap"></div>
+            <div id="f1-table-wrap" class="data-table-wrap" hidden></div>
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>1.4B &amp; 7B unified embedding models · Math, 2D Vision, COCO, General QA</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 1. 精确算术仍由离散 Token CoT 领先（64.3% vs 27.0%）；进入 2D 视觉 OOD、COCO 图像描述与 7B 通用问答后，流形内潜空间 RL 全面反超，且 7B 推理快 <strong>3.05×</strong>。</span>
+              <span data-en>Figure 1. Token CoT leads on exact math (64.3% vs 27.0%), while on-manifold latent RL wins across 2D visual OOD, COCO captioning, and 7B general QA—running <strong>3.05× faster</strong> at 7B.</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section 3: Why Naive Continuous GRPO Failed & Three Fixes -->
+        <section id="three-fixes">
+          <h2><span data-zh>3. 实测踩坑：为什么直接跑 GRPO 会崩，以及三个关键修法</span><span data-en>3. Why Naive Continuous GRPO Broke—and Three Fixes</span></h2>
+
+          <p data-zh>
+            图 1 里好看的蓝色柱子，并不是直接把离散采样换成高斯噪声就能跑出来的。我们最开始在隐状态上直接加高斯噪声跑 GRPO，训练曲线看着一切正常，可贪心准确率就是卡在个位数不动。把整条链路一项项拆开消融，才发现以前用词表做 RL 时，有三个大坑一直是被词表免费兜住的：
+          </p>
+          <p data-en>
+            Those blue bars did not come for free. Adding isotropic Gaussian noise to hidden states and running GRPO stalled in single-digit greedy accuracy. Taking the pipeline apart exposed three things a discrete vocabulary used to guarantee for free:
+          </p>
+
+          <ul class="prose-list">
+            <li><span data-zh><strong>第一，高维高斯噪声几乎全落在预训练分布之外。</strong>2048 维空间里，预训练嵌入只占极薄的一层，直接加高斯噪声就像往句子里硬塞乱码——模型用不了多久就学会把这些隐步骤直接忽略掉。改成在预训练码本的 Top-32 凸组合（<code>vMF simplex</code>）里做连续采样后，每一步都严格留在流形内，既不用调噪声方差 σ，分数也直接冲到第一（<code>44.2% Val / 24.0% OOD</code>）。</span><span data-en><strong>(1) Stay on the pretrained manifold.</strong> High-D Gaussian noise lands off-manifold like gibberish, teaching the model to ignore latent steps. Sampling convex mixtures of top-32 codebook anchors (<code>vMF simplex</code>) stays 100% on-manifold with zero σ tuning—jumping to #1 (<code>44.2% Val / 24.0% OOD</code>).</span></li>
+            <li><span data-zh><strong>第二，高维梯度缩水和 KL 尺度的双面坑。</strong>在几千到几十万维里按维求均方误差，会把隐策略梯度直接缩小 <code>24×–2000×</code>，必须按有效自由度重新放大。KL 同样不好伺候：完全去掉 KL，<code>Pass@8</code> 很快坍塌到 <code>29.4%</code>；但反过来把精确方差 KL 锚死在过高的初始 σ 上，策略又会被直接锁死（跌至 <code>22.3%</code>）。</span><span data-en><strong>(2) Scale high-D gradients and KL carefully.</strong> Averaging MSE across 2k–262k dims shrinks latent gradients <code>24×–2000×</code> unless scaled by effective DoF. Dropping KL collapses <code>Pass@8</code> to <code>29.4%</code>, while pinning variance KL to an uncalibrated high init σ freezes learning (<code>22.3%</code>).</span></li>
+            <li><span data-zh><strong>第三，隐思考和回答头必须一起更新。</strong>前面生成隐状态、后面解码出答案，本质上是一对互相配合的搭档：只训隐状态、冻住回答头时，<code>Pass@8</code> 已经高达 <code>74.2%</code>，但回答头读不懂新的隐表示，<code>Pass@1</code> 卡死在 <code>23.3%</code>；两端联合更新，分数才真正打开。</span><span data-en><strong>(3) Update latents and readout together.</strong> They form an internal encoder–decoder channel: updating only latents leaves a <code>74.2%</code> <code>Pass@8</code> ceiling stranded at <code>23.3%</code> <code>Pass@1</code> because the readout cannot decode them.</span></li>
+          </ul>
+
+          <!-- Interactive Widget 2: Animated Latent Manifold Explorer (Exact Twin of Post #01 Collapse Lab) -->
+          <div class="widget-box" id="manifoldLabWidget">
+            <div class="widget-head">
+              <h4>
+                <span data-zh>交互演示：对比三种潜空间探索几何（点击切换）</span>
+                <span data-en>Interactive Comparison: Three Continuous Exploration Geometries</span>
+              </h4>
+              <div class="seg-pill" id="mlab-tabs">
+                <button type="button" data-mmode="iso"><span data-zh>各向同性噪声</span><span data-en>Isotropic Noise</span></button>
+                <button type="button" data-mmode="frozen"><span data-zh>未校准 KL</span><span data-en>Uncalibrated KL</span></button>
+                <button type="button" data-mmode="vmf" class="on"><span data-zh>流形内 vMF 单纯形</span><span data-en>vMF Simplex</span></button>
+              </div>
+            </div>
+            <div class="clab-body">
+              <canvas id="manifoldCanvas" class="clab-canvas" width="260" height="170"></canvas>
+              <div>
+                <div class="clab-metrics">
+                  <div class="clab-stat"><div class="k"><span data-zh>流形内比例</span><span data-en>On-Manifold</span></div><div class="v" id="mm-man" style="color:#1A73E8;">100%</div></div>
+                  <div class="clab-stat"><div class="k"><span data-zh>验证集 P@1</span><span data-en>Val Pass@1</span></div><div class="v" id="mm-val" style="color:#1F9D55;">44.2%</div></div>
+                  <div class="clab-stat"><div class="k">OOD P@1</div><div class="v" id="mm-ood">24.0%</div></div>
+                  <div class="clab-stat"><div class="k"><span data-zh>策略状态</span><span data-en>Status</span></div><div class="v" id="mm-st" style="font-size:14.5px;color:#1F9D55;">Causal ✓</div></div>
+                </div>
+                <p class="clab-note" id="mm-note"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Figure 2 -->
+          <figure class="viz" id="fig-recipe">
+            <div class="vh">
+              <h4 id="f2-title">Latent Action Space &amp; Component Ablation</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="f2-tabs">
+                  <button type="button" data-mode="geo" class="on"><span data-zh>动作空间对比</span><span data-en>Action Space</span></button>
+                  <button type="button" data-mode="attr"><span data-zh>关键组件消融</span><span data-en>Ablation</span></button>
+                </div>
+                <button type="button" class="tgl-btn" id="f2-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
+              </div>
+            </div>
+            <div class="legend" id="f2-legend"></div>
+            <div id="f2-svg-wrap"></div>
+            <div id="f2-table-wrap" class="data-table-wrap" hidden></div>
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>2D visual reasoning (480 val / 300 OOD)</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 2. 切换查看：① 流形内 <code>vMF simplex</code> 领先所有流形外噪声与 Token CoT；② 去掉 KL 导致 <code>Pass@8</code> 坍塌（29.4%），只训隐态会让 <code>Pass@1</code> 卡在 23.3%。</span>
+              <span data-en>Figure 2. Toggle between action spaces (on-manifold <code>vMF simplex</code> leads Val &amp; OOD) and ablations (no KL collapses <code>Pass@8</code> to 29.4%; latent-only stalls <code>Pass@1</code> at 23.3%).</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section 4: Catching Fake Latents (Unified Interactive Figure 3!) -->
+        <section id="causal-check">
+          <h2><span data-zh>4. 隐向量是黑盒，怎么确认模型没在「假思考」？</span><span data-en>4. The Skeptic's Check: Catching Fake Latents for Free</span></h2>
+
+          <p data-zh>
+            做到这里，验证集已经拿到第一，但一个比「训不起来」更让人心里没底的问题冒了出来：文字 CoT 错了你一眼能看穿，隐向量却全是浮点数——怎么证明模型真的在用这些步骤思考，而不是装样子？
+          </p>
+          <p data-zh>
+            排查方法其实非常朴素，而且完全不用重训：拿同一个训好的模型，推理时把隐向量直接<strong>跳过（<code>K=0</code>）</strong>、<strong>置零（<code>Zero</code>）</strong>或者换成<strong>随机向量（<code>Rand</code>）</strong>。如果隐向量真的承载了中间推理，分数一定会掉；要是纹丝不动，那它就是摆设。
+          </p>
+          <p data-en>
+            Topping the leaderboard does not prove latent vectors are doing real work. Because vectors are unreadable, we run a zero-retraining check on the same checkpoint: <strong>skip latents (<code>K=0</code>)</strong>, <strong>zero them out</strong>, or swap in <strong>random vectors</strong>. Genuine reasoning must drop; fake reasoning stays flat.
+          </p>
+
+          <div class="callout-note warn">
+            <strong data-zh>一次让我们自己冒冷汗的自查（3D CLEVR）：</strong>
+            <strong data-en>A sobering self-catch (3D CLEVR): </strong>
+            <span data-zh>我们的隐空间模型在 3D 场景计数上拿了全场第一（<code>31.7%</code>），如果不做替换检查，几乎可以直接宣布有效了。结果换成随机向量一跑，分数居然一模一样（<code>31.0% == 31.0%</code>）；把视觉注意力图拉出来看，第 2 步之后注意力全飘到了图像四周的灰色留白上——模型只是把隐向量当成了多余的「注意力槽」（attention sink）。</span>
+            <span data-en>Our latent model ranked #1 on 3D CLEVR (<code>31.7%</code>), yet replacing all latent steps with random vectors gave the exact same score (<code>31.0% == 31.0%</code>). Attention maps showed steps 3–8 parked on the empty gray border—pure attention sinks.</span>
+          </div>
+
+          <p data-zh>
+            好消息是，同一套检查也实锤了什么时候隐向量真的在干活（图 3）：在 2D 计数上，置零让准确率暴跌 <strong><code>-35%</code></strong>；在真实 COCO 照片描述上，置零会掉 <strong><code>-3.8 CIDEr</code></strong>，而且注意力热力图清清楚楚拍到了模型自发长出的看图顺序——先扫人物（<code>z₁</code>），再看冲浪板（<code>z₂</code>），最后扫海浪和沙滩（<code>z₃–z₄</code>）。还有一个反直觉的细节：COCO 上<strong>完全不做 SFT 热身</strong>效果最好，提前做 50 步 SFT 反而会把隐向量锁死在 <code>K=0</code> 附近（<code>96.2</code> vs <code>101.3</code>）。
+          </p>
+          <p data-en>
+            The same check also proved when latent reasoning is genuine (Figure 3): ablating latents drops 2D counting by <strong><code>−35%</code></strong> and real COCO captioning by <strong><code>−3.8 CIDEr</code></strong>, where attention spontaneously moves from <em>surfers (<code>z₁</code>) → surfboards (<code>z₂</code>) → waves &amp; beach (<code>z₃–z₄</code>)</em>. Notably, COCO worked best with <strong>no SFT warmup</strong>—a 50-step SFT warmup pinned latents near <code>K=0</code> (<code>96.2</code> vs <code>101.3</code>).
+          </p>
+
+          <!-- Unified Interactive Figure 3 (Combines Intervention Audit + 4-Regime Charts + Attention Strips) -->
+          <figure class="viz" id="fig-causal">
+            <div class="vh">
+              <h4 id="f3-title">Inference-Time Causal Check: Is the Model Actually Using Latents?</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="f3-tabs">
+                  <button type="button" data-reg="all" class="on"><span data-zh>四类全景</span><span data-en>All 4</span></button>
+                  <button type="button" data-reg="coco">COCO</button>
+                  <button type="button" data-reg="wsum"><span data-zh>2D 计数</span><span data-en>2D Count</span></button>
+                  <button type="button" data-reg="clevr">3D CLEVR</button>
+                  <button type="button" data-reg="iso"><span data-zh>高斯噪声</span><span data-en>Isotropic</span></button>
+                </div>
+                <div class="seg-pill" id="f3-int">
+                  <button type="button" data-pi="0" class="on">Full</button>
+                  <button type="button" data-pi="1">K=0</button>
+                  <button type="button" data-pi="2">Zero</button>
+                  <button type="button" data-pi="3">Rand</button>
+                </div>
+              </div>
+            </div>
+            <div id="f3-svg-wrap"></div>
+            <div class="inline-audit-bar" id="f3-verdict"></div>
+
+            <div class="strip-stack">
+              <div class="strip-card">
+                <div class="strip-card-head">
+                  <span class="strip-dot" style="background:#1F9D55;"></span>
+                  <strong data-zh>COCO 照片（真因果）</strong><strong data-en>COCO Photo (Causal)</strong>
+                  <span data-zh>— 焦点沿 人物（z₁）→ 冲浪板（z₂）→ 海浪沙滩（z₃–z₄）展开</span>
+                  <span data-en>— Focus moves surfers (z₁) → surfboards (z₂) → waves &amp; beach (z₃–z₄)</span>
+                </div>
+                <div class="strip-cols" style="grid-template-columns:repeat(5,1fr);"><span>Input</span><span>z₁</span><span>z₂</span><span>z₃</span><span>z₄</span></div>
+                <img src="../assets/rl_blog/strip_coco_k4.png" alt="COCO attention trajectory" loading="lazy" />
+              </div>
+
+              <div class="strip-card">
+                <div class="strip-card-head">
+                  <span class="strip-dot" style="background:#1A73E8;"></span>
+                  <strong data-zh>2D 迷宫（真因果）</strong><strong data-en>2D Maze (Causal)</strong>
+                  <span data-zh>— z₁–z₈ 持续紧盯起点、墙壁、通路与终点</span>
+                  <span data-en>— z₁–z₈ stay locked on start, walls, corridor, and goal</span>
+                </div>
+                <div class="strip-cols" style="grid-template-columns:repeat(9,1fr);"><span>Input</span><span>z₁</span><span>z₂</span><span>z₃</span><span>z₄</span><span>z₅</span><span>z₆</span><span>z₇</span><span>z₈</span></div>
+                <img src="../assets/rl_blog/strip_maze_k8.png" alt="2D maze attention trajectory" loading="lazy" />
+              </div>
+
+              <div class="strip-card">
+                <div class="strip-card-head">
+                  <span class="strip-dot" style="background:#C96442;"></span>
+                  <strong data-zh>3D CLEVR（假思考 / 注意力槽）</strong><strong data-en>3D CLEVR (Attention Sink)</strong>
+                  <span data-zh>— z₃ 起注意力飘到灰色边框，随机替换分数不变</span>
+                  <span data-en>— After z₂, attention drifts onto the gray border; random vectors match Full</span>
+                </div>
+                <div class="strip-cols" style="grid-template-columns:repeat(9,1fr);"><span>Input</span><span>z₁</span><span>z₂</span><span>z₃</span><span>z₄</span><span>z₅</span><span>z₆</span><span>z₇</span><span>z₈</span></div>
+                <img src="../assets/rl_blog/strip_clevr_k8.png" alt="3D CLEVR border drift" loading="lazy" />
+              </div>
+            </div>
+
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>Zero-retraining interventions (Full / K=0 / Zero / Rand) &amp; DINOv3 visual attention</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 3. 点击右上角任意场景与干预方式（Full / K=0 / Zero / Rand）高亮对比：一眼分清真因果推理（COCO、2D 计数）、注意力槽（3D CLEVR）与完全被忽略的高斯噪声。</span>
+              <span data-en>Figure 3. Click any regime and intervention pill above to highlight how ablations separate real causal reasoning (COCO, 2D counting) from attention sinks (3D CLEVR) and ignored noise.</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section 5: Serial Depth vs. Parallel Search (Unified Interactive Figure 4 + Figure 5) -->
+        <section id="scaling">
+          <h2><span data-zh>5. 潜空间怎么扩算力：串行加深很快见顶，并行搜索却一路在涨</span><span data-en>5. The Scaling Twist: Serial Depth Peaks Early, Parallel Search Climbs</span></h2>
+
+          <p data-zh>
+            既然确认隐向量真在干活，下一个很自然的问题就是：在文字 RL 里，把思维链越拉越长通常越强；在连续潜空间里，把步数 <code>K</code> 拉长也会一直涨分吗？我们在 COCO 上把步数从 <code>K=0</code> 一路测到 <code>K=12</code>（图 4 左），结论很干脆——<strong>不能</strong>。连续状态每多滚一步就会累积模拟漂移，效果在 <strong><code>K=4</code>（101.3 CIDEr）</strong> 达到峰值，继续拉到 <code>K=12</code> 反而跌回 <code>98.2</code>，幻觉率也从 <code>7.0%</code> 涨到了 <code>9.2%</code>。
+          </p>
+          <p data-en>
+            With causal latents verified, we swept serial depth on COCO from <code>K=0</code> to <code>K=12</code> (Figure 4, left). Unlike long text chains, continuous states accumulate analog drift: accuracy peaks sharply at <strong><code>K=4</code> (101.3 CIDEr)</strong> and slides back to <code>98.2</code> at <code>K=12</code> as hallucinations rise to <code>9.2%</code>.
+          </p>
+          <p data-zh>
+            既然纵向加深容易飘，我们改成了横向<strong>并行搜索</strong>。如果模型本身同时具备理解和生成能力，生成的候选图像潜变量根本不用解码成像素，也不需要外接 CLIP，直接送回<strong>同一个模型</strong>算一遍原 Prompt 似然，它自己就是零成本打分器。并行候选数从 <code>N=1</code> 扩到 <code>16</code>，组合 CLIPScore 稳稳单调上涨（<code>26.05 → 28.44</code>，拿到 Oracle 上界的 94%）；仅 <code>N=8</code> 就把组合胜率从 <strong><code>56.2%</code> 拉到 <code>72.9%</code></strong>（图 5）。
+          </p>
+          <p data-en>
+            Instead of going deeper, we went <strong>wider in parallel</strong>. In a unified model, candidate image latents feed straight back into the <strong>same model</strong> to score prompt likelihood—a free self-verifier with <strong>no external reward model</strong>. Scaling <code>N=1 → 16</code> lifts compositional CLIPScore monotonically (<code>26.05 → 28.44</code>, 94% of Oracle), jumping win-rate from <strong><code>56.2%</code> to <code>72.9%</code></strong> at <code>N=8</code> (Figure 5).
+          </p>
+
+          <!-- Unified Interactive Figure 4 (SVG Curves + Directly Linked K/N Scrubbers) -->
+          <figure class="viz" id="fig-scaling">
+            <div class="vh">
+              <h4 id="f4-title">Scaling Latent Compute: Serial Depth K vs. Parallel Search N</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="f4-tabs">
+                  <button type="button" data-mode="both" class="on"><span data-zh>并排对比</span><span data-en>Side-by-Side</span></button>
+                  <button type="button" data-mode="serial"><span data-zh>串行深度 K</span><span data-en>Serial K</span></button>
+                  <button type="button" data-mode="parallel"><span data-zh>并行搜索 N</span><span data-en>Parallel N</span></button>
+                </div>
+                <button type="button" class="tgl-btn" id="f4-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
+              </div>
+            </div>
+            <div class="legend">
+              <span class="li"><span class="sw" style="background:#1A73E8"></span><span data-zh>完整隐思考 / COCO CLIP</span><span data-en>Full latent / COCO CLIP</span></span>
+              <span class="li"><span class="sw" style="background:#1F9D55"></span><span data-zh>组合 CLIP（自评分）</span><span data-en>Compositional CLIP (self-scored)</span></span>
+              <span class="li"><span class="ln dash" style="border-top-color:#80868B"></span><span data-zh>置零基线</span><span data-en>Zero-latent baseline</span></span>
+              <span class="li"><span class="ln dot" style="border-top-color:#9AA0A6"></span><span data-zh>Oracle 上界</span><span data-en>Oracle CLIP bound</span></span>
+            </div>
+            <div id="f4-svg-wrap"></div>
+
+            <!-- Directly linked interactive scrubbers that highlight points on Figure 4 -->
+            <div class="inline-scrub-grid" id="f4-scrub">
+              <div class="scrub-card">
+                <div class="scrub-top">
+                  <span><span data-zh>拖动查看串行深度 K（COCO）</span><span data-en>Scrub Serial Depth K (COCO)</span></span>
+                  <span class="scrub-pill" id="sk-pill">K = 4</span>
+                </div>
+                <input type="range" class="scrub-range" id="sk-range" min="0" max="4" step="1" value="2" />
+                <div class="scrub-meta" id="sk-meta"></div>
+              </div>
+              <div class="scrub-card">
+                <div class="scrub-top">
+                  <span><span data-zh>拖动查看并行搜索 N（文生图）</span><span data-en>Scrub Parallel Width N (T2I)</span></span>
+                  <span class="scrub-pill" id="sn-pill" style="background:#E6F4EA;color:#137333;">N = 8</span>
+                </div>
+                <input type="range" class="scrub-range" id="sn-range" min="0" max="4" step="1" value="3" style="accent-color:#1F9D55;" />
+                <div class="scrub-meta" id="sn-meta"></div>
+              </div>
+            </div>
+
+            <div id="f4-table-wrap" class="data-table-wrap" hidden></div>
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>COCO Test (n=400) &amp; Text-to-Image generation (no external RM)</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 4. 拖动下方滑块可实时定位曲线上的对应点：串行深度在 <code>K=4</code> 达峰后漂移回落，而并行自评分搜索 <code>N=1→16</code> 稳定单调上升。</span>
+              <span data-en>Figure 4. Drag the sliders below to inspect points live on the curves: serial depth peaks at <code>K=4</code> before drifting, whereas self-scored parallel search climbs smoothly from <code>N=1</code> to <code>16</code>.</span>
+            </figcaption>
+          </figure>
+
+          <!-- Figure 5 -->
+          <figure class="viz" id="fig-t2i">
+            <div class="vh">
+              <h4>
+                <span data-zh>文生图实测：自评分潜空间搜索 vs. 在线 RL</span>
+                <span data-en>Text-to-Image: Self-Scored Latent Search vs. Online RL</span>
+              </h4>
+              <button type="button" class="tgl-btn" id="f5-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
+            </div>
+
+            <div class="t2i-gallery">
+              <div class="t2i-card">
+                <div class="t2i-img-box">
+                  <img src="../assets/rl_blog/t2i_pair_bird_clock.png" alt="A white bird to the left of a black clock" loading="lazy" />
+                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                </div>
+                <div class="t2i-prompt">“A white bird to the left of a black clock”</div>
+              </div>
+              <div class="t2i-card">
+                <div class="t2i-img-box">
+                  <img src="../assets/rl_blog/t2i_pair_clock_horse.png" alt="A black clock and a white horse" loading="lazy" />
+                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                </div>
+                <div class="t2i-prompt">“A black clock and a white horse”</div>
+              </div>
+              <div class="t2i-card">
+                <div class="t2i-img-box">
+                  <img src="../assets/rl_blog/t2i_pair_vase_bike.png" alt="A black vase in front of a bicycle" loading="lazy" />
+                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                </div>
+                <div class="t2i-prompt">“A black vase in front of a bicycle”</div>
+              </div>
+              <div class="t2i-card">
+                <div class="t2i-img-box">
+                  <img src="../assets/rl_blog/t2i_pair_car_cup.png" alt="An orange car to the left of a red cup" loading="lazy" />
+                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                </div>
+                <div class="t2i-prompt">“An orange car to the left of a red cup”</div>
+              </div>
+            </div>
+
+            <div id="f5-svg-wrap"></div>
+            <div id="f5-table-wrap" class="data-table-wrap" hidden></div>
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>1.4B unified text-to-image model · 48 compositional prompts</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 5. 上：不靠外置奖励模型，仅用自身跨模态一致性做 <code>N=8</code> 搜索就补回了漏掉的物体与空间关系。下：在线 RL 中，联合更新主干与扩散头（<code>68.8%</code>）同样大幅领先单边更新（<code>58.3% / 56.2%</code>）。</span>
+              <span data-en>Figure 5. Top: Self-scored latent search (<code>N=8</code>, no external RM) recovers dropped objects and spatial layout. Bottom: In online RL, joint backbone + flow updates (<code>68.8%</code>) beat updating either side alone (<code>58.3% / 56.2%</code>).</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section 6: World Models & 3D Robotics -->
+        <section id="world-models">
+          <h2><span data-zh>6. 回到世界模型与 3D 机器人：同样的坑和解法</span><span data-en>6. Back to World Models &amp; 3D Robotics: The Exact Same Pattern</span></h2>
+
+          <p data-zh>
+            把视线拉回第 1 节提到的 Dyna 和 Dreamer，前面在多模态大模型上摸出来的两条规律，放到物理控制里居然一模一样。<strong>第一，没有真实接地的潜空间优化极容易自己骗自己</strong>——哪怕给世界模型加上多头悲观集成，只要几个头共享同一个编码器，碰到分布外状态就会一起犯错，仍有 <code>82.6%</code> 的轨迹钻进假高分陷阱；把编码器拆成<strong>独立多主干</strong>，再配合少量真实环境在线校准，陷阱率就在所有种子上直接归零（<strong><code>0.0%</code></strong>）。
+          </p>
+          <p data-en>
+            Returning to the Dyna and Dreamer control lineage, the same two laws hold word for word: <strong>first, ungrounded latent optimization easily fools itself</strong>—heads sharing one encoder make identical OOD errors, so pessimism still falls into reward traps <code>82.6%</code> of the time, whereas <strong>independent encoders + brief online calibration</strong> drive traps to <strong><code>0.0%</code></strong> across all seeds.
+          </p>
+          <p data-zh>
+            <strong>第二，一旦动力学够稳，并行潜空间搜索在机器人上同样立竿见影</strong>——在 10 项 3D MuJoCo 机械臂任务上，对动作流的潜噪声做测试时搜索（<code>LeWAM + noise steering</code>），综合成功率直接推到 <strong><code>45.2%</code></strong>，OOD 净增 <strong><code>+5.8%</code></strong>，和文生图里的潜空间搜索完全是同一套思路（图 6）。
+          </p>
+          <p data-en>
+            <strong>Second, once dynamics are grounded, parallel latent search transfers cleanly</strong>—searching in the action flow's latent noise space (<code>LeWAM + noise steering</code>) lifts 10-task MuJoCo success to <strong><code>45.2%</code></strong> (<strong><code>+5.8%</code> OOD</strong>), directly mirroring our text-to-image search (Figure 6).
+          </p>
+
+          <!-- Figure 6 -->
+          <figure class="viz" id="fig-wm-robo">
+            <div class="vh">
+              <h4 id="f6-title">Learned World Models &amp; 3D Robotics</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="f6-tabs">
+                  <button type="button" data-mode="dyna" class="on"><span data-zh>世界模型防刷分</span><span data-en>World-Model Traps</span></button>
+                  <button type="button" data-mode="robo"><span data-zh>3D 机器人控制</span><span data-en>3D Robotics</span></button>
+                </div>
+                <button type="button" class="tgl-btn" id="f6-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
+              </div>
+            </div>
+            <div class="legend" id="f6-legend"></div>
+            <div id="f6-svg-wrap"></div>
+            <div id="f6-table-wrap" class="data-table-wrap" hidden></div>
+            <div class="src-row">
+              <b>LatentLab</b>
+              <span>3-seed world-model trap ablation &amp; 10-task MuJoCo robotics benchmark</span>
+            </div>
+            <figcaption>
+              <span data-zh>Figure 6. 切换查看：① 独立多主干 + 在线校准将假高分陷阱从 82.6% 降至 0.0%；② 3D 机械臂上，潜噪声搜索带来 +5.8% OOD 净增。</span>
+              <span data-en>Figure 6. Toggle between world-model reward-hacking calibration (82.6% → 0.0% traps) and 3D robotic manipulation (+5.8% OOD from latent noise steering).</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section 7: Summary, Mental Model, Picker & Collapsible Appendix -->
+        <section id="takeaways">
+          <h2><span data-zh>7. 总结：什么场景用文字，什么场景用潜空间</span><span data-en>7. Summary: One Mental Model &amp; Quick Selector</span></h2>
+
+          <p data-zh>
+            把这 50 多组实验压成一句大白话：<strong>离散文字和连续潜空间不是谁替代谁，而是两种性质完全不同的计算介质</strong>。文字像数字电路，适合长链条、零容错的符号推理；潜空间像高带宽模拟态，速度快、不丢空间几何，适合短程规划，再靠并行搜索和真实环境校准往上扩。
+          </p>
+          <p data-en>
+            In one sentence: <strong>tokens and continuous latents are not rivals—they are two different compute media</strong>. Tokens act like digital registers built for long exact chains; continuous latents act like high-bandwidth analog states that excel at short depth and grounded parallel search.
+          </p>
+
+          <!-- 2x2 Key Finding Cards (Exact Twin of Post #01 .app-grid) -->
+          <div class="app-grid">
+            <div class="app-card">
+              <span class="app-kicker"><span data-zh>要点 1 · 介质边界</span><span data-en>Takeaway 1 · Modality Split</span></span>
+              <h4><span data-zh>算术留给文字，视觉与快思考给潜空间</span><span data-en>Math for Tokens, Vision &amp; Speed for Latents</span></h4>
+              <p data-zh>精确符号算术仍是文字 CoT 占优（<code>64.3% vs 27.0%</code>）；但在稠密视觉、COCO 照片与 7B 问答上，潜空间更准且快 <b>3.05×</b>。</p>
+              <p data-en>Exact arithmetic stays with text CoT (<code>64.3% vs 27.0%</code>), while dense vision, COCO photos, and 7B QA flip to latents at <b>3.05×</b> lower latency.</p>
+            </div>
+            <div class="app-card">
+              <span class="app-kicker"><span data-zh>要点 2 · 训稳配方</span><span data-en>Takeaway 2 · Training Recipe</span></span>
+              <h4><span data-zh>流形内探索 + 自由度缩放 + 双端联合</span><span data-en>On-Manifold + DoF Scale + Joint Updates</span></h4>
+              <p data-zh>用 <code>vMF simplex</code> 消除流形外噪声税，按有效自由度缩放损失与 KL，并始终联合更新隐态与输出头。</p>
+              <p data-en>Use <code>vMF simplex</code> to stay on-manifold, scale losses by effective DoF, and always co-adapt latents and readout together.</p>
+            </div>
+            <div class="app-card">
+              <span class="app-kicker"><span data-zh>要点 3 · 必做体检</span><span data-en>Takeaway 3 · Mandatory Check</span></span>
+              <h4><span data-zh>不做置零/随机替换，绝不轻信高分</span><span data-en>Never Trust Latent Scores Without Ablations</span></h4>
+              <p data-zh>上线前必跑 <code>K=0 / Zero / Rand</code> 替换检验；学出来的世界模型必须配独立多主干与在线校准，把假高分压到 <b>0.0%</b>。</p>
+              <p data-en>Always verify with <code>K=0 / Zero / Rand</code> ablations; ground learned world models with independent ensembles + online calibration (<b>0.0%</b> traps).</p>
+            </div>
+            <div class="app-card">
+              <span class="app-kicker"><span data-zh>要点 4 · 算力杠杆</span><span data-en>Takeaway 4 · Scaling Lever</span></span>
+              <h4><span data-zh>浅深度（K≈4）配广搜索（N=8–16）</span><span data-en>Short Depth (K≈4) + Wide Search (N=8–16)</span></h4>
+              <p data-zh>串行步数过长会模拟漂移；把算力投入统一模型的自评分并行搜索或动作流噪声搜索，收益稳定且单调上涨。</p>
+              <p data-en>Long serial latent chains drift; spend extra compute on self-scored parallel search or action-flow noise steering for steady gains.</p>
+            </div>
+          </div>
+
+          <!-- Compact Comparison Table -->
+          <div class="data-table-wrap">
+            <table class="clean-tb">
+              <thead>
+                <tr>
+                  <th style="width:19%"><span data-zh>维度</span><span data-en>Aspect</span></th>
+                  <th style="width:37%"><span data-zh>离散 Token RL</span><span data-en>Token RL</span></th>
+                  <th style="width:44%"><span data-zh>连续潜空间 RL</span><span data-en>Continuous Latent RL</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong data-zh>探索分布</strong><strong data-en>Exploration</strong></td>
+                  <td><span data-zh>词表采样天然在分布内。</span><span data-en>Tokens stay on-distribution automatically.</span></td>
+                  <td><span data-zh>高斯噪声易出流形；应留在码本单纯形或可控子空间内。</span><span data-en>Gaussian noise lands off-manifold; stay inside a codebook simplex or controllable subspace.</span></td>
+                </tr>
+                <tr>
+                  <td><strong data-zh>梯度与 KL</strong><strong data-en>Gradients &amp; KL</strong></td>
+                  <td><span data-zh>分类 <code>log π</code> 与 KL 和维度无关。</span><span data-en>Categorical log-probs and KL are dimension-free.</span></td>
+                  <td><span data-zh>按有效自由度缩放损失；保留 KL 防坍塌，勿锚死高初值 σ。</span><span data-en>Scale losses by effective DoF; keep KL without pinning high init σ.</span></td>
+                </tr>
+                <tr>
+                  <td><strong data-zh>因果验证</strong><strong data-en>Verification</strong></td>
+                  <td><span data-zh>文字可读，肉眼就能发现捷径。</span><span data-en>Readable text exposes shortcuts directly.</span></td>
+                  <td><span data-zh>必跑 <code>K=0 / Zero / Rand</code>；世界模型需独立集成 + 在线校准。</span><span data-en>Run <code>K=0 / Zero / Rand</code>; ground world models via independent ensembles + calibration.</span></td>
+                </tr>
+                <tr>
+                  <td><strong data-zh>扩展算力</strong><strong data-en>Scaling lever</strong></td>
+                  <td><span data-zh>拉长串行思维链（算术、代码）。</span><span data-en>Longer serial chains (math, code).</span></td>
+                  <td><span data-zh>短深度（K≈4）+ 并行自评分搜索（视觉、生成、控制）。</span><span data-en>Short depth (K≈4) + parallel self-scored search (vision, generation, control).</span></td>
+                </tr>
+                <tr>
+                  <td><strong data-zh>训练协同</strong><strong data-en>Co-adaptation</strong></td>
+                  <td><span data-zh>轻量 SFT 安全，单一文本输出头。</span><span data-en>Light SFT is safe; single readout head.</span></td>
+                  <td><span data-zh>隐态与输出头联合更新；原生任务免 SFT，新任务先蒸馏。</span><span data-en>Update latents + readout jointly; skip SFT on native tasks, distill on new ones.</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Interactive Widget 3: Quick Scenario Selector (Exact Twin of Post #01) -->
+          <div class="widget-box" id="rlPickerWidget">
+            <div class="widget-head">
+              <h4>
+                <span data-zh>快速选型参考：勾选你的任务特征</span>
+                <span data-en>Quick Selector: Toggle Your Task Constraints</span>
+              </h4>
+            </div>
+            <div class="picker-controls">
+              <button type="button" class="pick-tgl" id="pk-sym"><span data-zh>精确算术 / 代码</span><span data-en>Exact Math / Code</span></button>
+              <button type="button" class="pick-tgl on" id="pk-vis"><span data-zh>视觉 / 多模态理解</span><span data-en>Vision / Multimodal</span></button>
+              <button type="button" class="pick-tgl" id="pk-selfv"><span data-zh>统一理解-生成模型</span><span data-en>Unified Gen + Und.</span></button>
+              <button type="button" class="pick-tgl" id="pk-wm"><span data-zh>学出来的世界模型 / 机器人</span><span data-en>World Model / Robotics</span></button>
+            </div>
+            <div class="picker-out">
+              <div class="picker-rec" id="pk-rec"></div>
+              <p class="picker-why" id="pk-why"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Acknowledgements (Aligned with Post #01) -->
+        <section id="ack">
+          <h2><span data-zh>开源致谢（Acknowledgements）</span><span data-en>Acknowledgements</span></h2>
+          <p data-zh>
+            本篇实证建立在众多开源工作的基础之上，谨向 <code>Dyna</code>、<code>DreamerV3</code>、<code>TD-MPC2</code>、<code>DeepSeek-R1 / GRPO</code>、<code>DAPO</code>、<code>Coconut</code>、<code>CODI</code>、<code>DINOv3</code>、<code>Flow-GRPO</code>、<code>LeWM</code> 与 <code>LeWAM</code> 等研究与开源社区致谢。博客交互与排版延续第一篇的极简研究笔记风格。
+          </p>
+          <p data-en>
+            This empirical study builds directly on <code>Dyna</code>, <code>DreamerV3</code>, <code>TD-MPC2</code>, <code>DeepSeek-R1 / GRPO</code>, <code>DAPO</code>, <code>Coconut</code>, <code>CODI</code>, <code>DINOv3</code>, <code>Flow-GRPO</code>, <code>LeWM</code>, and <code>LeWAM</code>. Layout and interactive presentation follow the minimalist research essay style established in Post #01.
+          </p>
+        </section>
+
+        <!-- Citation -->
+        <section id="cite">
+          <h2><span data-zh>引用格式</span><span data-en>Citation</span></h2>
+          <div class="cite-wrap">
+            <button type="button" class="copy-cite-btn" id="copyCiteBtn"><span data-zh>复制 BibTeX</span><span data-en>Copy BibTeX</span></button>
+            <pre><code id="citeBlock">@misc{latentlab2026latentrl,
+  title  = {Explore RL in Latent Space},
+  author = {LatentLab Contributors},
+  year   = {2026},
+  month  = {December},
+  url    = {https://github.com/WayneJin0918/LatentLab}
+}</code></pre>
+          </div>
+        </section>
+
+        <!-- Collapsible Appendix (Exact Twin of Post #01) -->
+        <details class="editorial-details" id="sec-appendix">
+          <summary>
+            <span data-zh>附录：展开跨模态核心实验总表与复现命令</span>
+            <span data-en>Appendix: Cross-Modal Experiment Summary &amp; Repro Commands</span>
+          </summary>
+          <div class="table-filter">
+            <button class="tf-btn active" data-filter="all" type="button"><span data-zh>全部领域</span><span data-en>All Domains</span></button>
+            <button class="tf-btn" data-filter="qa" type="button"><span data-zh>文本与 7B 问答</span><span data-en>Text &amp; 7B QA</span></button>
+            <button class="tf-btn" data-filter="vision" type="button"><span data-zh>2D/3D 视觉与 COCO</span><span data-en>Vision &amp; COCO</span></button>
+            <button class="tf-btn" data-filter="t2i" type="button"><span data-zh>文生图</span><span data-en>Text-to-Image</span></button>
+            <button class="tf-btn" data-filter="wm" type="button"><span data-zh>世界模型与机器人</span><span data-en>World Models &amp; Robo</span></button>
+          </div>
+          <div class="data-table-wrap" style="margin-bottom:14px;">
+            <table class="clean-tb">
+              <thead>
+                <tr>
+                  <th><span data-zh>任务 / 套件</span><span data-en>Task / Suite</span></th>
+                  <th><span data-zh>最佳方案</span><span data-en>Winning Method</span></th>
+                  <th class="num"><span data-zh>核心指标</span><span data-en>Key Metric</span></th>
+                  <th><span data-zh>主要基线与结论</span><span data-en>Baseline &amp; Takeaway</span></th>
+                </tr>
+              </thead>
+              <tbody id="appendixBody"></tbody>
+            </table>
+          </div>
+          <pre style="margin-bottom:6px;"><code># Reproduce world-model calibration ablation (CPU, 3 seeds)
+python scripts/repro/run_v18_common_mode_dyna_ablation.py
+
+# Re-render all 6 static summary figures in assets/rl_blog/
+python scripts/figures/render_rl_latent_space_figs.py</code></pre>
+        </details>
+
+        <!-- Footer Nav -->
+        <nav class="post-footer-nav" aria-label="Post navigation">
+          <a class="post-back-link nav-lang" href="../index.html">
+            <span data-zh>← 返回全部博客</span>
+            <span data-en>← Back to all posts</span>
+          </a>
+          <a class="post-back-link nav-lang" href="why-jepa-what-jepa.html">
+            <span data-zh>上一篇：Why JEPA, What JEPA →</span>
+            <span data-en>Previous: Why JEPA, What JEPA →</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <div class="tip" id="hoverTip" hidden></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const root = document.documentElement;
+      const tipEl = document.getElementById("hoverTip");
+
+      function isZh() { return root.getAttribute("data-lang") !== "en"; }
+      function t(en, zh) { return isZh() ? zh : en; }
+      function svgEl(tag, attrs, parent) {
+        const e = document.createElementNS(SVG_NS, tag);
+        for (const k in attrs) {
+          if (k === "text") e.textContent = attrs[k];
+          else if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+        }
+        if (parent) parent.appendChild(e);
+        return e;
+      }
+      function rBarV(x, base, top, w, r) {
+        const bh = Math.max(0, base - top);
+        if (bh < 2) return `M${x},${base} H${x + w} V${base - 2} H${x} Z`;
+        const rr = Math.min(r || 5, bh / 2, w / 2);
+        const ty = base - bh;
+        return `M${x},${base} V${ty + rr} a${rr},${rr} 0 0 1 ${rr},-${rr} H${x + w - rr} a${rr},${rr} 0 0 1 ${rr},${rr} V${base} Z`;
+      }
+      function rBarH(x0, y, w, h, r) {
+        const ww = Math.max(2, w);
+        const rr = Math.min(r || 4.5, ww / 2, h / 2);
+        return `M${x0},${y} H${x0 + ww - rr} a${rr},${rr} 0 0 1 ${rr},${rr} V${y + h - rr} a${rr},${rr} 0 0 1 -${rr},${rr} H${x0} Z`;
+      }
+      function bindTip(node, htmlFn) {
+        node.style.cursor = "pointer";
+        node.addEventListener("pointermove", (ev) => {
+          tipEl.innerHTML = htmlFn();
+          tipEl.hidden = false;
+          tipEl.style.left = Math.min(window.innerWidth - 275, ev.clientX + 14) + "px";
+          tipEl.style.top = Math.max(12, ev.clientY - 18) + "px";
+        });
+        node.addEventListener("pointerleave", () => { tipEl.hidden = true; });
+      }
+
+      // ================================================================
+      // HERO STAGE: Interactive Token vs. On-Manifold Latent vs. Parallel Search
+      // ================================================================
+      let heroMode = "sim", heroPhase = 0, heroTime = 0, heroVis = true, heroRaf = null;
+      const HERO_DUR = 9.0; // 3 beats x 3s
+      const heroCv = document.getElementById("heroCanvas");
+      const heroGal = document.getElementById("heroGallery");
+      const heroBeatStrip = document.getElementById("heroBeatStrip");
+      const heroBeatFill = document.getElementById("heroBeatFill");
+      const heroBeatBtns = Array.from(document.querySelectorAll("#heroBeatStrip .beat-btn[data-beat]"));
+
+      function drawHeroCanvas() {
+        heroRaf = null;
+        if (!heroVis || heroMode !== "sim" || !heroCv) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = 760, cssH = 340;
+        if (heroCv.width !== cssW * dpr || heroCv.height !== cssH * dpr) {
+          heroCv.width = cssW * dpr;
+          heroCv.height = cssH * dpr;
+        }
+        const ctx = heroCv.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cssW, cssH);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        heroTime = (heroTime + 0.018) % HERO_DUR;
+        const activeBeat = heroTime < 3.0 ? 0 : (heroTime < 6.0 ? 1 : 2);
+        heroPhase = (heroTime % 3.0) / 3.0;
+        if (heroBeatFill) heroBeatFill.style.width = ((heroTime / HERO_DUR) * 100).toFixed(1) + "%";
+        heroBeatBtns.forEach((b, i) => b.classList.toggle("active", i === activeBeat));
+
+        // 3 clean horizontal lanes
+        const lanes = [
+          { y: 24,  h: 92,  col: "#64748B", bg: activeBeat === 0 ? "#F8FAFC" : "#FFFFFF", bd: activeBeat === 0 ? "#CBD5E1" : "#ECEFF1",
+            title: t("Token CoT (24 discrete steps)", "离散文字 CoT（24 步串行）"), badge: "417 ms · 18.1% OOD" },
+          { y: 126, h: 92,  col: "#1A73E8", bg: activeBeat === 1 ? "#F5F9FF" : "#FFFFFF", bd: activeBeat === 1 ? "#93C5FD" : "#ECEFF1",
+            title: t("On-Manifold Latent RL (K = 4)", "流形内潜空间 RL（K = 4）"), badge: "137 ms (3.05×) · 21.3% OOD" },
+          { y: 228, h: 92,  col: "#1F9D55", bg: activeBeat === 2 ? "#F3FBF6" : "#FFFFFF", bd: activeBeat === 2 ? "#86EFAC" : "#ECEFF1",
+            title: t("Parallel Self-Scored Search (N = 8)", "并行自评分潜空间搜索（N = 8）"), badge: "56.2% → 72.9% · Zero RM" }
+        ];
+
+        lanes.forEach((ln, idx) => {
+          ctx.fillStyle = ln.bg;
+          ctx.strokeStyle = ln.bd;
+          ctx.lineWidth = activeBeat === idx ? 1.6 : 1;
+          ctx.beginPath();
+          ctx.roundRect(18, ln.y, cssW - 36, ln.h, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          // Lane title & metric badge
+          ctx.fillStyle = activeBeat === idx ? ln.col : "#3C4043";
+          ctx.font = "700 13px 'Hanken Grotesk', 'Noto Sans SC', sans-serif";
+          ctx.fillText(ln.title, 34, ln.y + 23);
+
+          ctx.fillStyle = activeBeat === idx ? ln.col : "#80868B";
+          ctx.font = "600 11.5px 'JetBrains Mono', monospace";
+          const bw = ctx.measureText(ln.badge).width;
+          ctx.fillText(ln.badge, cssW - 34 - bw, ln.y + 23);
+
+          // Input & Output nodes
+          const xStart = 50, xEnd = cssW - 56, cy = ln.y + 60;
+          ctx.fillStyle = "#F1F5F9";
+          ctx.strokeStyle = "#CBD5E1";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(xStart - 16, cy - 13, 42, 26, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+          ctx.fillText("Input", xStart - 10, cy + 4);
+
+          const doneP = idx < activeBeat ? 1 : (idx === activeBeat ? heroPhase : 0.15);
+          const outDone = doneP > 0.88;
+          ctx.fillStyle = outDone ? ln.col : "#F8FAFC";
+          ctx.strokeStyle = outDone ? ln.col : "#CBD5E1";
+          ctx.beginPath(); ctx.roundRect(xEnd - 24, cy - 13, 46, 26, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = outDone ? "#FFFFFF" : "#64748B";
+          ctx.fillText(outDone ? "Ans ✓" : "Ans", xEnd - 17, cy + 4);
+
+          const x0 = xStart + 36, x1 = xEnd - 34;
+
+          if (idx === 0) {
+            // Lane 0: 16 narrow sequential token tiles
+            const nTok = 16, gap = 5, tw = (x1 - x0 - gap * (nTok - 1)) / nTok;
+            const lit = Math.floor(doneP * nTok);
+            for (let k = 0; k < nTok; k++) {
+              const bx = x0 + k * (tw + gap);
+              ctx.fillStyle = k < lit ? "#94A3B8" : "#ECEFF1";
+              ctx.beginPath(); ctx.roundRect(bx, cy - 8, tw, 16, 3); ctx.fill();
+            }
+          } else if (idx === 1) {
+            // Lane 1: Smooth curved pretrained manifold ribbon + 4 fast glowing latent steps
+            const mY = (u) => cy + Math.sin(u * Math.PI * 1.4) * 14;
+            ctx.strokeStyle = "rgba(26,115,232,0.16)";
+            ctx.lineWidth = 12; ctx.lineCap = "round";
+            ctx.beginPath();
+            for (let s = 0; s <= 32; s++) {
+              const u = s / 32, px = x0 + u * (x1 - x0), py = mY(u);
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.strokeStyle = "#1A73E8"; ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let s = 0; s <= 32; s++) {
+              const u = (s / 32) * Math.min(1, doneP * 1.15);
+              const px = x0 + u * (x1 - x0), py = mY(u);
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            [0.18, 0.42, 0.66, 0.88].forEach((u, si) => {
+              const reached = doneP * 1.15 >= u;
+              const px = x0 + u * (x1 - x0), py = mY(u);
+              if (reached) {
+                ctx.fillStyle = "rgba(26,115,232,0.18)";
+                ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+              }
+              ctx.fillStyle = reached ? "#1A73E8" : "#CBD5E1";
+              ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = reached ? "#174EA6" : "#94A3B8";
+              ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+              ctx.fillText("z" + (si + 1), px - 5, py - 11);
+            });
+          } else {
+            // Lane 2: 8 parallel fanned paths + self-scored winning green trajectory
+            const winIdx = 2;
+            const prog = Math.min(1, doneP * 1.2);
+            for (let p = 0; p < 8; p++) {
+              const offset = (p - 3.5) * 6.5;
+              const isWin = p === winIdx;
+              ctx.strokeStyle = isWin && prog > 0.6 ? "#1F9D55" : "rgba(148,163,184,0.42)";
+              ctx.lineWidth = isWin && prog > 0.6 ? 2.8 : 1.2;
+              ctx.beginPath();
+              ctx.moveTo(x0, cy);
+              const mx = x0 + (x1 - x0) * 0.52 * prog;
+              const ex = x0 + (x1 - x0) * prog;
+              ctx.quadraticCurveTo(mx, cy + offset * 1.5, ex, cy + (isWin ? 0 : offset * 0.45));
+              ctx.stroke();
+              if (prog > 0.55) {
+                ctx.fillStyle = isWin ? "#1F9D55" : "#CBD5E1";
+                ctx.beginPath();
+                ctx.arc(ex, cy + (isWin ? 0 : offset * 0.45), isWin ? 4.5 : 2.3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            if (prog > 0.72) {
+              ctx.fillStyle = "#E6F4EA";
+              ctx.strokeStyle = "#86EFAC";
+              ctx.lineWidth = 1;
+              const bx = x0 + (x1 - x0) * 0.52, by = cy - 23;
+              ctx.beginPath(); ctx.roundRect(bx - 42, by - 11, 92, 18, 9); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = "#137333";
+              ctx.font = "700 10px 'JetBrains Mono', monospace";
+              ctx.fillText("Self-Score #1", bx - 35, by + 2);
+            }
+          }
+        });
+        ctx.restore();
+        heroRaf = requestAnimationFrame(drawHeroCanvas);
+      }
+      if (heroCv && "IntersectionObserver" in window) {
+        new IntersectionObserver(entries => {
+          heroVis = entries.some(e => e.isIntersecting);
+          if (heroVis && heroMode === "sim" && !heroRaf) heroRaf = requestAnimationFrame(drawHeroCanvas);
+        }, { threshold: 0.05 }).observe(heroCv);
+      }
+      heroRaf = requestAnimationFrame(drawHeroCanvas);
+
+      document.querySelectorAll("#heroModeTabs button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#heroModeTabs button").forEach(b => b.classList.remove("on"));
+          btn.classList.add("on");
+          heroMode = btn.dataset.hmode;
+          heroCv.style.display = heroMode === "sim" ? "block" : "none";
+          heroBeatStrip.style.display = heroMode === "sim" ? "flex" : "none";
+          heroGal.style.display = heroMode === "real" ? "block" : "none";
+          if (heroMode === "sim" && !heroRaf) heroRaf = requestAnimationFrame(drawHeroCanvas);
+        });
+      });
+      heroBeatBtns.forEach(btn => {
+        btn.addEventListener("click", () => { heroTime = parseInt(btn.dataset.beat, 10) * 3.0 + 0.02; });
+      });
+      document.getElementById("heroReplayBtn").addEventListener("click", () => { heroTime = 0; });
+
+      // ================================================================
+      // WIDGET 1: Live 7B Latency Race (Exact Twin of Post #01)
+      // ================================================================
+      let raceAnim = null;
+      const raceItems = [
+        { id: "dir", ms: 34.9,  acc: "18.4%", label: "35 ms" },
+        { id: "lat", ms: 136.7, acc: "21.3%", label: "137 ms" },
+        { id: "cot", ms: 417.0, acc: "18.1%", label: "417 ms" }
+      ];
+      function startRace() {
+        if (raceAnim) cancelAnimationFrame(raceAnim);
+        const t0 = performance.now(), slow = 5.0, maxMs = 417.0;
+        function tick(now) {
+          const simMs = Math.min(maxMs, (now - t0) / slow);
+          document.getElementById("raceClock").textContent = `${Math.round(simMs)} ms`;
+          raceItems.forEach(it => {
+            const p = Math.min(1, simMs / it.ms);
+            document.getElementById(`rf-${it.id}`).style.width = `${(p * 100).toFixed(1)}%`;
+            document.getElementById(`rv-${it.id}`).textContent = p >= 1 ? `${it.label} ✓ · ${it.acc}` : `${Math.round(simMs)} ms`;
+          });
+          if (simMs < maxMs) raceAnim = requestAnimationFrame(tick);
+        }
+        raceAnim = requestAnimationFrame(tick);
+      }
+      document.getElementById("runRaceBtn").addEventListener("click", startRace);
+
+      // ================================================================
+      // WIDGET 2: Animated Latent Manifold Explorer (Exact Twin of Post #01 Collapse Lab)
+      // ================================================================
+      let mMode = "vmf", mTick = 0, mVisible = true, mRaf = null;
+      function updateManifoldMeta() {
+        const specs = {
+          iso: {
+            man: "< 1%", val: "35.8%", ood: "17.3%", st: t("Ignored", "被忽略"), col: "#D93025",
+            zh: "高维高斯噪声（红点）几乎全落在预训练流形（蓝带）之外，模型很快学会彻底无视隐步骤。",
+            en: "High-D Gaussian noise (red) lands off the thin pretrained manifold (blue band), teaching the model to ignore latents."
+          },
+          frozen: {
+            man: "~15%", val: "22.3%", ood: "16.7%", st: t("Frozen σ", "探索锁死"), col: "#C96442",
+            zh: "把精确方差 KL 锚死在未校准的高初值 σ 上，探索半径被钉死在原地，策略无法收敛。",
+            en: "Pinning exact variance KL to an uncalibrated high initial σ freezes exploration noise and stalls learning."
+          },
+          vmf: {
+            man: "100%", val: "44.2%", ood: "24.0%", st: t("Causal ✓", "真因果 ✓"), col: "#1F9D55",
+            zh: "在预训练码本的 Top-32 单纯形内连续混合，采样始终沿流形平滑游走，无需调 σ 且精度最高。",
+            en: "Convex mixtures of top-32 codebook anchors keep every step smoothly on-manifold with zero σ tuning."
+          }
+        };
+        const sp = specs[mMode];
+        const set = (id, v, c) => { const el = document.getElementById(id); el.textContent = v; if (c) el.style.color = c; };
+        set("mm-man", sp.man, sp.col);
+        set("mm-val", sp.val, sp.col);
+        set("mm-ood", sp.ood);
+        set("mm-st", sp.st, sp.col);
+        document.getElementById("mm-note").textContent = isZh() ? sp.zh : sp.en;
+      }
+      function drawManifold() {
+        mRaf = null;
+        if (!mVisible) return;
+        const cv = document.getElementById("manifoldCanvas");
+        if (cv) {
+          const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = "#F8FAFC";
+          ctx.fillRect(0, 0, W, H);
+          mTick += 0.035;
+          const curveY = (u) => H * 0.68 - Math.sin(u * Math.PI * 1.15) * 60 - u * 16;
+          ctx.strokeStyle = "rgba(26,115,232,0.16)";
+          ctx.lineWidth = 14; ctx.lineCap = "round";
+          ctx.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const u = i / 40, x = 22 + u * (W - 44), y = curveY(u);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(26,115,232,0.55)"; ctx.lineWidth = 2; ctx.stroke();
+          [0.15, 0.38, 0.62, 0.85].forEach(u => {
+            ctx.fillStyle = "#174EA6";
+            ctx.beginPath(); ctx.arc(22 + u * (W - 44), curveY(u), 3.8, 0, Math.PI * 2); ctx.fill();
+          });
+          if (mMode === "iso") {
+            for (let i = 0; i < 26; i++) {
+              const ang = i * 2.39 + mTick * 0.6, rad = 24 + (i % 5) * 13;
+              ctx.fillStyle = "rgba(217,48,37,0.75)";
+              ctx.beginPath(); ctx.arc(22 + 0.52 * (W - 44) + Math.cos(ang) * rad * 1.25, curveY(0.52) + Math.sin(ang) * rad, 3.1, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (mMode === "frozen") {
+            const cx = 22 + 0.45 * (W - 44), cy = curveY(0.45);
+            ctx.strokeStyle = "rgba(201,100,66,0.55)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+            for (let i = 0; i < 18; i++) {
+              const ang = (i / 18) * Math.PI * 2 + Math.sin(mTick * 3 + i) * 0.08;
+              ctx.fillStyle = "rgba(201,100,66,0.82)";
+              ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 32, cy + Math.sin(ang) * 32, 3, 0, Math.PI * 2); ctx.fill();
+            }
+          } else {
+            for (let i = 0; i < 16; i++) {
+              const u = 0.14 + 0.72 * (0.5 + 0.5 * Math.sin(mTick * 0.9 + i * 0.55));
+              ctx.fillStyle = i < 5 ? "#1F9D55" : "#1A73E8";
+              ctx.beginPath(); ctx.arc(22 + u * (W - 44), curveY(u) + Math.sin(i * 3.1 + mTick) * 2.8, i < 5 ? 4 : 3.1, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        mRaf = requestAnimationFrame(drawManifold);
+      }
+      const mCv = document.getElementById("manifoldCanvas");
+      if (mCv && "IntersectionObserver" in window) {
+        new IntersectionObserver(entries => {
+          mVisible = entries.some(e => e.isIntersecting);
+          if (mVisible && !mRaf) mRaf = requestAnimationFrame(drawManifold);
+        }, { threshold: 0.05 }).observe(mCv);
+      }
+      mRaf = requestAnimationFrame(drawManifold);
+      document.querySelectorAll("#mlab-tabs button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#mlab-tabs button").forEach(b => b.classList.remove("on"));
+          btn.classList.add("on");
+          mMode = btn.dataset.mmode;
+          updateManifoldMeta();
+        });
+      });
+
+      // ================================================================
+      // FIGURE 1: Task Flip & 7B Pareto
+      // ================================================================
+      let f1Mode = "flip";
+      function renderFig1() {
+        const wrap = document.getElementById("f1-svg-wrap"), tbWrap = document.getElementById("f1-table-wrap"), leg = document.getElementById("f1-legend");
+        wrap.innerHTML = "";
+        if (f1Mode === "flip") {
+          document.getElementById("f1-title").textContent = t("Where Latent RL Helps vs. Token CoT", "潜空间 RL 与 Token CoT 的跨任务对比");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#BDC1C6"></span>Token CoT</span><span class="li"><span class="sw" style="background:#C96442"></span>${t("Direct RL (K=0)", "直接作答 RL (K=0)")}</span><span class="li"><span class="sw" style="background:#1A73E8"></span>${t("On-manifold Latent RL", "流形内潜空间 RL")}</span>`;
+          const W = 760, PL = 46, PR = 746, TOP = 28, BASE = 230, H = BASE + 50, yFn = (v) => BASE - (BASE - TOP) * (v / 140);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [50, 100, 125].forEach(tk => {
+            const ref = tk === 100;
+            svgEl("line", { x1: PL, y1: yFn(tk), x2: PR, y2: yFn(tk), stroke: ref ? "#9AA0A6" : "#ECEFF1", "stroke-dasharray": ref ? "6 5" : "" }, svg);
+            svgEl("text", { x: PL - 8, y: yFn(tk) + 4, "text-anchor": "end", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg);
+          });
+          const tasks = [
+            { en: "Math", zh: "算术推理", sub: "Val acc", raw: [64.3, 38.7, 27.0], lbls: ["64.3%", "38.7%", "27.0%"] },
+            { en: "2D Vision", zh: "2D 视觉 OOD", sub: "OOD acc", raw: [19.0, 21.3, 24.0], lbls: ["19.0%", "21.3%", "24.0%"] },
+            { en: "COCO", zh: "COCO 图像描述", sub: "Test CIDEr", raw: [99.7, 98.7, 101.3], lbls: ["99.7", "98.7", "101.3"] },
+            { en: "7B QA", zh: "7B 通用问答", sub: "OOD acc", raw: [18.1, 18.4, 21.3], lbls: ["18.1%", "18.4%", "21.3%"] }
+          ];
+          const cols = ["#BDC1C6", "#C96442", "#1A73E8"], names = ["Token CoT", "Direct RL", "Latent RL"], gw = (PR - PL) / 4, bw = 36, gap = 8;
+          tasks.forEach((r, gi) => {
+            const gcx = PL + gw * (gi + 0.5), sx = gcx - (3 * bw + 2 * gap) / 2;
+            r.raw.forEach((rv, bi) => {
+              const rel = rv / r.raw[0] * 100, bx = sx + bi * (bw + gap), ty = yFn(rel), g = svgEl("g", {}, svg);
+              svgEl("path", { d: rBarV(bx, BASE, ty, bw, 5), fill: cols[bi] }, g);
+              svgEl("text", { x: bx + bw / 2, y: ty + (gi === 2 && bi === 1 ? -17 : -7), "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: bi === 0 ? "#5F6368" : cols[bi], class: "svg-mono svg-halo", text: r.lbls[bi] }, g);
+              bindTip(g, () => `<b>${t(r.en, r.zh)}</b> · ${names[bi]}<br>${r.sub}: <b>${r.lbls[bi]}</b>`);
+            });
+            svgEl("text", { x: gcx, y: BASE + 20, "text-anchor": "middle", "font-size": 12.4, "font-weight": 700, fill: "#202124", text: t(r.en, r.zh) }, svg);
+            svgEl("text", { x: gcx, y: BASE + 36, "text-anchor": "middle", "font-size": 10.8, fill: "#80868B", text: r.sub }, svg);
+          });
+          svgEl("line", { x1: PL, y1: BASE + 0.5, x2: PR, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+        } else {
+          document.getElementById("f1-title").textContent = t("7B General QA: Latency vs. OOD Accuracy", "7B 通用问答：推理延迟 vs. OOD 准确率");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#1A73E8"></span>Latent RL (K=4)</span><span class="li"><span class="sw" style="background:#C96442"></span>Direct RL (K=0)</span><span class="li"><span class="sw" style="background:#5F6368"></span>Token CoT (24 tok)</span>`;
+          const W = 760, PL = 54, PR = 730, TOP = 24, BASE = 230, H = BASE + 44;
+          const xFn = (ms) => PL + (PR - PL) * (ms / 460), yFn = (v) => BASE - (BASE - TOP) * ((v - 16.5) / 6.5);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [17, 19, 21, 23].forEach(tk => {
+            svgEl("line", { x1: PL, y1: yFn(tk), x2: PR, y2: yFn(tk), stroke: "#ECEFF1" }, svg);
+            svgEl("text", { x: PL - 8, y: yFn(tk) + 4, "text-anchor": "end", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg);
+          });
+          [0, 100, 200, 300, 400].forEach(ms => svgEl("text", { x: xFn(ms), y: BASE + 18, "text-anchor": "middle", "font-size": 11, fill: "#80868B", class: "svg-mono", text: ms + " ms" }, svg));
+          svgEl("text", { x: (PL + PR) / 2, y: BASE + 38, "text-anchor": "middle", "font-size": 11.4, fill: "#5F6368", text: t("Latency per prompt (ms, lower is better)", "单题推理延迟（ms，越低越好）") }, svg);
+          svgEl("line", { x1: PL, y1: BASE + 0.5, x2: PR, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+          svgEl("line", { x1: xFn(34.9), y1: yFn(18.4), x2: xFn(136.7), y2: yFn(21.3), stroke: "#1A73E8", "stroke-width": 2, "stroke-dasharray": "5 4", opacity: 0.7 }, svg);
+          [
+            { name: "Direct RL (K=0)", ms: 34.9, acc: 18.4, col: "#C96442", r: 7.5, dx: 14, dy: 16, anc: "start", sub: "18.4% · 35 ms" },
+            { name: "Latent RL (K=4)", ms: 136.7, acc: 21.3, col: "#1A73E8", r: 9.5, dx: 18, dy: -4, anc: "start", sub: "21.3% · 137 ms (3.05× faster)" },
+            { name: "Token CoT (24 tok)", ms: 417.0, acc: 18.1, col: "#5F6368", r: 7.5, dx: -14, dy: 16, anc: "end", sub: "18.1% · 417 ms" }
+          ].forEach(p => {
+            const g = svgEl("g", {}, svg), px = xFn(p.ms), py = yFn(p.acc);
+            if (p.col === "#1A73E8") svgEl("circle", { cx: px, cy: py, r: 16, fill: "#1A73E8", opacity: 0.14 }, g);
+            svgEl("circle", { cx: px, cy: py, r: p.r, fill: p.col, stroke: "#FFFFFF", "stroke-width": 2.4 }, g);
+            svgEl("text", { x: px + p.dx, y: py + p.dy, "text-anchor": p.anc, "font-size": 12.2, "font-weight": 700, fill: p.col, text: p.name }, g);
+            svgEl("text", { x: px + p.dx, y: py + p.dy + 16, "text-anchor": p.anc, "font-size": 11, fill: "#5F6368", class: "svg-mono", text: p.sub }, g);
+            bindTip(g, () => `<b>${p.name}</b><br>OOD Acc: <b>${p.acc}%</b> · Latency: <b>${p.ms} ms</b>`);
+          });
+        }
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Task</th><th class="num">Token CoT</th><th class="num">Direct RL</th><th class="num">Latent RL</th></tr></thead><tbody>
+          <tr><td>Math (Val)</td><td class="num"><b>64.3%</b></td><td class="num">38.7%</td><td class="num">27.0%</td></tr>
+          <tr><td>2D Vision (OOD)</td><td class="num">19.0%</td><td class="num">21.3%</td><td class="num"><b>24.0%</b></td></tr>
+          <tr><td>COCO (Test CIDEr)</td><td class="num">99.7</td><td class="num">98.7</td><td class="num"><b>101.3</b></td></tr>
+          <tr class="hl-row"><td><b>7B QA (OOD / Latency)</b></td><td class="num">18.1% (417 ms)</td><td class="num">18.4% (35 ms)</td><td class="num"><b>21.3% (137 ms)</b></td></tr>
+        </tbody></table>`;
+      }
+
+      // ================================================================
+      // FIGURE 2: Action Space & Component Ablation
+      // ================================================================
+      let f2Mode = "geo";
+      function renderFig2() {
+        const wrap = document.getElementById("f2-svg-wrap"), tbWrap = document.getElementById("f2-table-wrap"), leg = document.getElementById("f2-legend");
+        wrap.innerHTML = "";
+        const geo = [
+          { nm: "vMF simplex (on-manifold)", val: 44.2, ood: 24.0, hi: true },
+          { nm: "Tangent Gaussian (mean KL)", val: 40.4, ood: 19.7, hi: false },
+          { nm: "Euclidean MSE", val: 39.6, ood: 23.0, hi: false },
+          { nm: "Isotropic noise (fixed σ)", val: 35.8, ood: 17.3, hi: false },
+          { nm: "Token CoT (24 tok)", val: 32.1, ood: 19.0, hi: false },
+          { nm: "Tangent (uncalibrated KL)", val: 22.3, ood: 16.7, hi: false }
+        ];
+        const arms = [
+          { lb: "Full", p1: 44.2, p8: 70.6, col: "#1A73E8" },
+          { lb: "−Filter", p1: 42.5, p8: 64.2, col: "#669DF6" },
+          { lb: "−Distill", p1: 41.9, p8: 64.0, col: "#8AB4F8" },
+          { lb: "Ans only", p1: 38.3, p8: 61.9, col: "#C96442" },
+          { lb: "No KL", p1: 28.1, p8: 29.4, col: "#D93025" },
+          { lb: "Lat only", p1: 23.3, p8: 74.2, col: "#80868B" }
+        ];
+        if (f2Mode === "geo") {
+          document.getElementById("f2-title").textContent = t("Latent Action Space Comparison (2D Vision)", "不同潜空间动作表示对比（2D 视觉推理）");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#1A73E8"></span>Val Pass@1</span><span class="li"><span class="sw" style="background:#1F9D55"></span>OOD Pass@1</span>`;
+          const W = 760, PL = 210, PR = 710, TOP = 14, RH = 42, H = TOP + 6 * RH + 26, xFn = (v) => PL + (PR - PL) * (v / 50);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [0, 10, 20, 30, 40, 50].forEach(tk => {
+            svgEl("line", { x1: xFn(tk), y1: TOP, x2: xFn(tk), y2: TOP + 6 * RH - 6, stroke: "#ECEFF1" }, svg);
+            svgEl("text", { x: xFn(tk), y: TOP + 6 * RH + 14, "text-anchor": "middle", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg);
+          });
+          geo.forEach((r, i) => {
+            const ry = TOP + i * RH, g = svgEl("g", {}, svg), wv = xFn(r.val) - PL, wo = xFn(r.ood) - PL;
+            svgEl("text", { x: PL - 12, y: ry + 20, "text-anchor": "end", "font-size": 12.2, "font-weight": r.hi ? 700 : 500, fill: r.hi ? "#1A73E8" : "#202124", text: r.nm }, g);
+            svgEl("path", { d: rBarH(PL, ry + 4, wv, 13.5, 4), fill: r.hi ? "#1A73E8" : "#93B8F5" }, g);
+            svgEl("path", { d: rBarH(PL, ry + 20, wo, 11.5, 4), fill: r.ood > 21.3 ? "#1F9D55" : "#A8DAB5" }, g);
+            svgEl("text", { x: PL + wv + 8, y: ry + 14.5, "font-size": 11, "font-weight": 700, fill: r.hi ? "#1A73E8" : "#3C4043", class: "svg-mono", text: r.val.toFixed(1) + "%" }, g);
+            svgEl("text", { x: PL + wo + 8, y: ry + 29.5, "font-size": 10.4, fill: r.ood > 21.3 ? "#1F9D55" : "#5F6368", class: "svg-mono", text: r.ood.toFixed(1) + "%" }, g);
+            bindTip(g, () => `<b>${r.nm}</b><br>Val: <b>${r.val}%</b> · OOD: <b>${r.ood}%</b>`);
+          });
+        } else {
+          document.getElementById("f2-title").textContent = t("Component Ablation on vMF Simplex", "vMF 单纯形关键组件消融");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#1A73E8"></span>Val Pass@1</span><span class="li"><span class="sw" style="background:#D93025"></span>No KL (collapse)</span><span class="li"><span class="ln" style="border-top-color:#202124"></span>Val Pass@8</span>`;
+          const W = 760, PL = 50, PR = 740, TOP = 28, BASE = 242, H = BASE + 36, yFn = (v) => BASE - (BASE - TOP) * (v / 85);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [0, 20, 40, 60, 80].forEach(tk => {
+            svgEl("line", { x1: PL, y1: yFn(tk), x2: PR, y2: yFn(tk), stroke: "#ECEFF1" }, svg);
+            svgEl("text", { x: PL - 8, y: yFn(tk) + 4, "text-anchor": "end", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg);
+          });
+          const slot = (PR - PL) / 6, bw = 52, pts = [];
+          arms.forEach((a, i) => {
+            const cx = PL + slot * (i + 0.5), g = svgEl("g", {}, svg);
+            svgEl("path", { d: rBarV(cx - bw / 2, BASE, yFn(a.p1), bw, 5), fill: a.col }, g);
+            svgEl("text", { x: cx, y: BASE - 13, "text-anchor": "middle", "font-size": 11.8, "font-weight": 700, fill: "#FFFFFF", class: "svg-mono", text: a.p1.toFixed(1) }, g);
+            svgEl("text", { x: cx, y: BASE + 20, "text-anchor": "middle", "font-size": 12, "font-weight": i === 4 ? 700 : 500, fill: i === 4 ? "#D93025" : "#202124", text: a.lb }, g);
+            pts.push([cx, yFn(a.p8), a, i]);
+            bindTip(g, () => `<b>${a.lb}</b><br>Pass@1: <b>${a.p1}%</b> · Pass@8: <b>${a.p8}%</b>`);
+          });
+          svgEl("line", { x1: PL, y1: BASE + 0.5, x2: PR, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+          svgEl("path", { d: pts.map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), fill: "none", stroke: "#202124", "stroke-width": 2.2, "stroke-linecap": "round" }, svg);
+          pts.forEach(([cx, py, a, idx]) => {
+            const c = idx === 4 ? "#D93025" : "#202124";
+            svgEl("circle", { cx, cy: py, r: 5, fill: c, stroke: "#FFFFFF", "stroke-width": 2 }, svg);
+            svgEl("text", { x: cx, y: py - (idx === 4 ? 17 : 11), "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: c, class: "svg-mono svg-halo", text: a.p8.toFixed(1) + "%" }, svg);
+          });
+        }
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Method / Ablation</th><th class="num">Val Pass@1</th><th class="num">OOD / Pass@8</th></tr></thead><tbody>
+          ${geo.map(r => `<tr${r.hi ? ' class="hl-row"' : ""}><td><b>${r.nm}</b></td><td class="num">${r.val.toFixed(1)}%</td><td class="num">${r.ood.toFixed(1)}% OOD</td></tr>`).join("")}
+          ${arms.slice(1).map(a => `<tr><td>Ablation: ${a.lb}</td><td class="num">${a.p1.toFixed(1)}%</td><td class="num">${a.p8.toFixed(1)}% P@8</td></tr>`).join("")}
+        </tbody></table>`;
+      }
+
+      // ================================================================
+      // FIGURE 3: Unified Interactive Causal Check + Live Diagnosis
+      // ================================================================
+      let f3Reg = "all", f3Int = 0;
+      const AUDITS = [
+        { id: "coco", en: "COCO Captioning", zh: "COCO 图像描述", unit: " CIDEr", subEn: "Causal (−3.8)", subZh: "真因果（−3.8）", vals: [101.3, 97.5, 98.1, 97.6], ymin: 92, ymax: 103.5, col: "#1F9D55",
+          zhDiag: (i, d) => i === 0 ? "<b>COCO（真因果）：</b>完整 4 步隐思考 101.3 CIDEr；点右上角 <code>K=0 / Zero / Rand</code> 看掉分幅度。" : `<b>COCO（真因果实锤）：</b>干预后下跌 <b>${d.toFixed(1)} CIDEr</b>，说明 z₁–z₄ 确实承载了视觉规划。`,
+          enDiag: (i, d) => i === 0 ? "<b>COCO (Causal):</b> Full 4-step latent hits 101.3 CIDEr; click <code>K=0 / Zero / Rand</code> above to test." : `<b>COCO (Confirmed Causal):</b> Drops <b>${d.toFixed(1)} CIDEr</b> under intervention—proving z₁–z₄ carry real visual planning.` },
+        { id: "wsum", en: "2D Counting", zh: "2D 视觉计数", unit: "%", subEn: "Causal (−35%)", subZh: "真因果（−35%）", vals: [78.3, 43.3, 43.3, 43.3], ymin: 25, ymax: 88, col: "#1A73E8",
+          zhDiag: (i, d) => i === 0 ? "<b>2D 计数（强因果）：</b>完整隐思考 78.3%；任选右侧干预即可看到断崖下跌。" : `<b>2D 计数（强因果实锤）：</b>干预后暴跌 <b>${d.toFixed(1)}%</b>，直接退回盲猜水平。`,
+          enDiag: (i, d) => i === 0 ? "<b>2D Counting (Strong Causal):</b> Full rollout hits 78.3%; click any intervention to see the cliff." : `<b>2D Counting (Confirmed Causal):</b> Collapses <b>${d.toFixed(1)}%</b> under intervention.` },
+        { id: "clevr", en: "3D CLEVR", zh: "3D CLEVR", unit: "%", subEn: "Sink (Rand=Full)", subZh: "注意力槽（随机不掉）", vals: [31.0, 29.7, 30.3, 31.0], ymin: 25, ymax: 35, col: "#C96442",
+          zhDiag: (i, d) => i === 3 ? "<b>3D CLEVR（当场抓包）：</b>换成随机向量依然是 <b>31.0%（0.0 掉分）</b>——隐向量只是注意力槽！" : `<b>3D CLEVR（假思考预警）：</b>当前变化仅 <b>${d.toFixed(1)}%</b>，点击 <code>Rand</code> 看随机替换的零掉分抓包。`,
+          enDiag: (i, d) => i === 3 ? "<b>3D CLEVR (Caught!):</b> Random vectors still score <b>31.0% (0.0 drop)</b>—pure attention sinks." : `<b>3D CLEVR (Sink Warning):</b> Shift is only <b>${d.toFixed(1)}%</b>; click <code>Rand</code> to expose the zero-drop catch.` },
+        { id: "iso", en: "Isotropic Noise", zh: "各向同性噪声", unit: "%", subEn: "Ignored (flat)", subZh: "完全被忽略", vals: [36.0, 36.3, 36.5, 36.9], ymin: 30, ymax: 41, col: "#D93025",
+          zhDiag: (i, d) => i === 0 ? "<b>各向同性高斯噪声（被忽略）：</b>流形外噪声看似 36.0%，点击右侧任意干预验真伪。" : `<b>各向同性噪声（完全无效）：</b>干预后分数反而微涨 <b>+${Math.abs(d).toFixed(1)}%</b>，模型早已无视它。`,
+          enDiag: (i, d) => i === 0 ? "<b>Isotropic Noise (Ignored):</b> Reads 36.0% at Full; click any intervention to verify." : `<b>Isotropic Noise (Completely Ignored):</b> Score actually nudges up <b>+${Math.abs(d).toFixed(1)}%</b> when removed.` }
+      ];
+      function renderFig3() {
+        const wrap = document.getElementById("f3-svg-wrap");
+        const verd = document.getElementById("f3-verdict");
+        wrap.innerHTML = "";
+        document.getElementById("f3-title").textContent = t("Inference-Time Causal Check: Is the Model Actually Using Latents?", "推理期因果检查：隐向量真的在起作用吗？");
+        const labs = ["Full", "K=0", "Zero", "Rand"], chosen = f3Reg === "all" ? AUDITS : AUDITS.filter(r => r.id === f3Reg);
+        if (f3Reg === "all") {
+          const W = 760, H = 180, cw = 180, gap = 13.3, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          chosen.forEach((r, idx) => {
+            const ox = idx * (cw + gap), g = svgEl("g", {}, svg);
+            svgEl("rect", { x: ox, y: 1, width: cw, height: H - 2, rx: 10, fill: "#FFFFFF", stroke: "#ECEFF1" }, g);
+            svgEl("text", { x: ox + 11, y: 21, "font-size": 12, "font-weight": 700, fill: "#202124", text: t(r.en, r.zh) }, g);
+            svgEl("text", { x: ox + 11, y: 36, "font-size": 10.6, "font-weight": 600, fill: r.col, text: t(r.subEn, r.subZh) }, g);
+            const top = 60, base = 150, slot = (cw - 20) / 4, bw = 25, bCols = [r.col, "#5F6368", "#9AA0A6", "#BDC1C6"];
+            r.vals.forEach((v, bi) => {
+              const cx = ox + 10 + slot * (bi + 0.5), ty = base - (base - top) * Math.max(0.05, (v - r.ymin) / (r.ymax - r.ymin)), bg = svgEl("g", {}, g);
+              const isAct = bi === f3Int;
+              svgEl("path", {
+                d: rBarV(cx - bw / 2, base, ty, bw, 4),
+                fill: isAct ? (bi === 0 ? r.col : "#202124") : bCols[bi],
+                opacity: f3Int === 0 || isAct || bi === 0 ? 1 : 0.35
+              }, bg);
+              svgEl("text", { x: cx, y: ty - 5, "text-anchor": "middle", "font-size": 9.8, "font-weight": 700, fill: isAct ? "#202124" : (bi === 0 ? r.col : "#5F6368"), class: "svg-mono", text: v.toFixed(1) }, bg);
+              svgEl("text", { x: cx, y: base + 15, "text-anchor": "middle", "font-size": 9.8, "font-weight": isAct ? 700 : 500, fill: isAct ? "#174EA6" : "#5F6368", text: labs[bi] }, bg);
+              bindTip(bg, () => `<b>${t(r.en, r.zh)}</b> · ${labs[bi]}: <b>${v.toFixed(1)}${r.unit}</b>`);
+            });
+            svgEl("line", { x1: ox + 10, y1: base + 0.5, x2: ox + cw - 10, y2: base + 0.5, stroke: "#DADCE0" }, g);
+          });
+          if (f3Int === 0) {
+            verd.innerHTML = isZh()
+              ? `<span><b>提示：</b>点击右上角 <code>K=0 / Zero / Rand</code> 按钮，直观对比四类场景在删掉或替换隐向量后的掉分差异。</span>`
+              : `<span><b>Tip:</b> Click <code>K=0 / Zero / Rand</code> above to highlight how each regime reacts when latents are removed.</span>`;
+          } else {
+            const lb = labs[f3Int];
+            verd.innerHTML = isZh()
+              ? `<span><b>当前高亮 ${lb}：</b>COCO <code>${(AUDITS[0].vals[f3Int]-AUDITS[0].vals[0]).toFixed(1)}</code> · 2D 计数 <code>${(AUDITS[1].vals[f3Int]-AUDITS[1].vals[0]).toFixed(1)}%</code>（真因果掉分）；3D CLEVR <code>${(AUDITS[2].vals[f3Int]-AUDITS[2].vals[0]).toFixed(1)}%</code> · 高斯噪声 <code>+${Math.abs(AUDITS[3].vals[f3Int]-AUDITS[3].vals[0]).toFixed(1)}%</code>（假思考无掉分）。</span>`
+              : `<span><b>Highlighting ${lb}:</b> COCO <code>${(AUDITS[0].vals[f3Int]-AUDITS[0].vals[0]).toFixed(1)}</code> · 2D Count <code>${(AUDITS[1].vals[f3Int]-AUDITS[1].vals[0]).toFixed(1)}%</code> (real drops); 3D CLEVR <code>${(AUDITS[2].vals[f3Int]-AUDITS[2].vals[0]).toFixed(1)}%</code> · Isotropic <code>+${Math.abs(AUDITS[3].vals[f3Int]-AUDITS[3].vals[0]).toFixed(1)}%</code> (flat).</span>`;
+          }
+        } else {
+          const r = chosen[0], W = 760, PL = 64, PR = 736, TOP = 38, BASE = 186, H = BASE + 30, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          svgEl("text", { x: PL, y: 18, "font-size": 14, "font-weight": 700, fill: r.col, text: `${t(r.en, r.zh)} — ${t(r.subEn, r.subZh)}` }, svg);
+          const bCols = [r.col, "#5F6368", "#9AA0A6", "#BDC1C6"], slot = (PR - PL) / 4, bw = 80;
+          r.vals.forEach((v, bi) => {
+            const cx = PL + slot * (bi + 0.5), ty = BASE - (BASE - TOP) * Math.max(0.06, (v - r.ymin) / (r.ymax - r.ymin)), g = svgEl("g", {}, svg);
+            const isAct = bi === f3Int;
+            svgEl("path", { d: rBarV(cx - bw / 2, BASE, ty, bw, 6), fill: isAct && bi > 0 ? "#202124" : bCols[bi], opacity: f3Int === 0 || isAct || bi === 0 ? 1 : 0.35 }, g);
+            svgEl("text", { x: cx, y: ty - 8, "text-anchor": "middle", "font-size": 12.6, "font-weight": 700, fill: bi === 0 ? r.col : "#202124", class: "svg-mono", text: v.toFixed(1) + r.unit }, g);
+            svgEl("text", { x: cx, y: BASE + 20, "text-anchor": "middle", "font-size": 12, "font-weight": isAct ? 700 : 500, fill: isAct ? "#174EA6" : "#202124", text: labs[bi] }, g);
+            bindTip(g, () => `<b>${t(r.en, r.zh)}</b> · ${labs[bi]}: <b>${v.toFixed(1)}${r.unit}</b>`);
+          });
+          svgEl("line", { x1: PL, y1: BASE + 0.5, x2: PR, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+          const diff = r.vals[f3Int] - r.vals[0];
+          verd.innerHTML = `<span>${isZh() ? r.zhDiag(f3Int, diff) : r.enDiag(f3Int, diff)}</span>`;
+        }
+      }
+
+      // ================================================================
+      // FIGURE 4: Unified Serial Depth K vs. Parallel Width N + Live Scrubbers
+      // ================================================================
+      let f4Mode = "both", skIdx = 2, snIdx = 3;
+      const SK_DATA = [
+        { k: 0,  cider: 98.7,  zero: 98.7, chair: 6.8, zh: "无隐思考基线（98.7 CIDEr，幻觉 6.8%）。", en: "No-latent baseline (98.7 CIDEr, 6.8% CHAIRs)." },
+        { k: 2,  cider: 97.0,  zero: 96.6, chair: 8.2, zh: "太浅，尚未形成稳定视觉分解（97.0 CIDEr）。", en: "Too shallow for full scene planning (97.0 CIDEr)." },
+        { k: 4,  cider: 101.3, zero: 98.1, chair: 7.0, zh: "<b>最佳拐点：</b>峰值 101.3 CIDEr（比置零高 +3.2，幻觉 7.0%）。", en: "<b>Peak K=4:</b> 101.3 CIDEr (+3.2 over zero, 7.0% CHAIRs)." },
+        { k: 8,  cider: 99.5,  zero: 96.5, chair: 7.5, zh: "模拟漂移开始出现，分数回落至 99.5。", en: "Analog drift starts pulling score down to 99.5." },
+        { k: 12, cider: 98.2,  zero: 96.1, chair: 9.2, zh: "过深漂移：CIDEr 跌回 98.2，幻觉率升至 9.2%。", en: "Over-deep drift: drops to 98.2 as CHAIRs hits 9.2%." }
+      ];
+      const SN_DATA = [
+        { n: 1,  comp: 26.05, coco: 26.05, or: 26.05, zh: "单次采样基线（Comp CLIP 26.05）。", en: "Single-sample baseline (Comp CLIP 26.05)." },
+        { n: 2,  comp: 26.84, coco: 26.28, or: 27.46, zh: "2 路并行立刻提升组合 CLIP +0.79（26.84）。", en: "2 candidates lift Comp CLIP +0.79 (26.84)." },
+        { n: 4,  comp: 27.49, coco: 26.81, or: 28.79, zh: "4 路并行平稳上涨，零外置 RM（27.49）。", en: "Steady climb at N=4, zero external RM (27.49)." },
+        { n: 8,  comp: 27.74, coco: 26.93, or: 30.21, zh: "<b>N=8：</b>组合胜率从 56.2% 跃升至 72.9%（27.74）。", en: "<b>N=8:</b> Comp win-rate jumps 56.2% → 72.9% (27.74)." },
+        { n: 16, comp: 28.44, coco: 27.05, or: 31.15, zh: "<b>N=16：</b>吃掉 Oracle 上界 94%（28.44），仍未饱和！", en: "<b>N=16:</b> Captures 94% of Oracle bound (28.44), still climbing!" }
+      ];
+      function renderFig4() {
+        const wrap = document.getElementById("f4-svg-wrap"), tbWrap = document.getElementById("f4-table-wrap");
+        wrap.innerHTML = "";
+        document.getElementById("f4-title").textContent = t("Scaling Latent Compute: Serial Depth vs. Parallel Search", "潜空间算力扩展：串行深度 vs. 并行搜索");
+        const Ks = SK_DATA.map(d => d.k), cF = SK_DATA.map(d => d.cider), cZ = SK_DATA.map(d => d.zero);
+        const Ns = SN_DATA.map(d => d.n), cOr = SN_DATA.map(d => d.or), cSc = SN_DATA.map(d => d.comp), kSc = SN_DATA.map(d => d.coco);
+        const W = 760, H = 278, TOP = 42, BASE = 220, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+
+        function drawSerial(x0, x1) {
+          const xf = (k) => x0 + (x1 - x0) * (k / 12), yf = (v) => BASE - (BASE - TOP) * ((v - 94) / 9);
+          svgEl("text", { x: x0 - 38, y: 15, "font-size": 13.2, "font-weight": 700, fill: "#202124", text: t("Serial depth K (COCO CIDEr)", "串行步数 K（COCO CIDEr）") }, svg);
+          [94, 96, 98, 100, 102].forEach(tk => { svgEl("line", { x1: x0, y1: yf(tk), x2: x1, y2: yf(tk), stroke: "#ECEFF1" }, svg); svgEl("text", { x: x0 - 8, y: yf(tk) + 4, "text-anchor": "end", "font-size": 10.4, fill: "#80868B", class: "svg-mono", text: String(tk) }, svg); });
+          const pT = Ks.slice(1).map((k, i) => `${xf(k).toFixed(1)},${yf(cF[i + 1]).toFixed(1)}`).join(" "), pB = Ks.slice(1).reverse().map((k, i) => `${xf(k).toFixed(1)},${yf(cZ[4 - i]).toFixed(1)}`).join(" ");
+          svgEl("polygon", { points: `${pT} ${pB}`, fill: "#1A73E8", opacity: 0.10 }, svg);
+          svgEl("path", { d: Ks.slice(1).map((k, i) => `${i === 0 ? "M" : "L"}${xf(k).toFixed(1)},${yf(cZ[i + 1]).toFixed(1)}`).join(" "), fill: "none", stroke: "#80868B", "stroke-width": 1.8, "stroke-dasharray": "5 4" }, svg);
+          svgEl("path", { d: Ks.map((k, i) => `${i === 0 ? "M" : "L"}${xf(k).toFixed(1)},${yf(cF[i]).toFixed(1)}`).join(" "), fill: "none", stroke: "#1A73E8", "stroke-width": 2.6, "stroke-linecap": "round" }, svg);
+          // Active vertical guide for scrubber
+          const ax = xf(Ks[skIdx]);
+          svgEl("line", { x1: ax, y1: TOP, x2: ax, y2: BASE, stroke: "#1A73E8", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.45 }, svg);
+          Ks.forEach((k, i) => {
+            const px = xf(k), py = yf(cF[i]), isSel = i === skIdx, g = svgEl("g", {}, svg);
+            if (isSel) svgEl("circle", { cx: px, cy: py, r: 12, fill: "#1A73E8", opacity: 0.18 }, g);
+            svgEl("circle", { cx: px, cy: py, r: isSel ? 6 : 4.2, fill: "#1A73E8", stroke: "#FFFFFF", "stroke-width": 2 }, g);
+            svgEl("text", { x: px, y: py - (k === 2 ? 14 : 11), "text-anchor": "middle", "font-size": isSel ? 11.2 : 10, "font-weight": 700, fill: "#1A73E8", class: "svg-mono svg-halo", text: cF[i].toFixed(1) }, g);
+            if (i > 0) svgEl("rect", { x: px - 3.2, y: yf(cZ[i]) - 3.2, width: 6.4, height: 6.4, rx: 1.5, fill: "#80868B", stroke: "#FFFFFF", "stroke-width": 1.4 }, g);
+            svgEl("text", { x: px, y: BASE + 18, "text-anchor": "middle", "font-size": 10.6, "font-weight": isSel ? 800 : 500, fill: isSel ? "#1A73E8" : "#202124", class: "svg-mono", text: "K=" + k }, g);
+            bindTip(g, () => `<b>K=${k}</b><br>Full: <b>${cF[i].toFixed(1)}</b> · Zero: <b>${cZ[i].toFixed(1)}</b> · CHAIRs: <b>${SK_DATA[i].chair}%</b>`);
+          });
+          svgEl("text", { x: (x0 + x1) / 2, y: BASE + 38, "text-anchor": "middle", "font-size": 11, fill: "#5F6368", text: t("Serial latent steps (peaks at K=4)", "串行隐思考步数（K=4 达峰）") }, svg);
+          svgEl("line", { x1: x0, y1: BASE + 0.5, x2: x1, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+        }
+        function drawParallel(x0, x1) {
+          const xf = (n) => x0 + (x1 - x0) * (Math.log2(n) / 4), yf = (v) => BASE - (BASE - TOP) * ((v - 25) / 7);
+          svgEl("text", { x: x0 - 34, y: 15, "font-size": 13.2, "font-weight": 700, fill: "#202124", text: t("Parallel search N (T2I CLIPScore)", "并行搜索 N（文生图 CLIPScore）") }, svg);
+          [25, 27, 29, 31].forEach(tk => { svgEl("line", { x1: x0, y1: yf(tk), x2: x1, y2: yf(tk), stroke: "#ECEFF1" }, svg); svgEl("text", { x: x0 - 8, y: yf(tk) + 4, "text-anchor": "end", "font-size": 10.4, fill: "#80868B", class: "svg-mono", text: String(tk) }, svg); });
+          const ln = (ys, col, w, dash) => { const a = { d: Ns.map((n, i) => `${i === 0 ? "M" : "L"}${xf(n).toFixed(1)},${yf(ys[i]).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": w, "stroke-linecap": "round" }; if (dash) a["stroke-dasharray"] = dash; svgEl("path", a, svg); };
+          ln(cOr, "#9AA0A6", 1.7, "3 4"); ln(cSc, "#1F9D55", 2.6, ""); ln(kSc, "#1A73E8", 2.4, "");
+          const ax = xf(Ns[snIdx]);
+          svgEl("line", { x1: ax, y1: TOP, x2: ax, y2: BASE, stroke: "#1F9D55", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.45 }, svg);
+          Ns.forEach((n, i) => {
+            const px = xf(n), isSel = i === snIdx, g = svgEl("g", {}, svg);
+            if (isSel) svgEl("circle", { cx: px, cy: yf(cSc[i]), r: 12, fill: "#1F9D55", opacity: 0.18 }, g);
+            svgEl("circle", { cx: px, cy: yf(cSc[i]), r: isSel ? 6 : 4.2, fill: "#1F9D55", stroke: "#FFFFFF", "stroke-width": 1.8 }, g);
+            svgEl("rect", { x: px - 3.5, y: yf(kSc[i]) - 3.5, width: 7, height: 7, rx: 1.5, fill: "#1A73E8", stroke: "#FFFFFF", "stroke-width": 1.5 }, g);
+            if (isSel || n === 1 || n === 16) {
+              const anc = n === 1 ? "start" : (n === 16 ? "end" : "middle");
+              svgEl("text", { x: px, y: yf(cSc[i]) - 11, "text-anchor": anc, "font-size": isSel ? 10.8 : 9.6, "font-weight": 700, fill: "#1F9D55", class: "svg-mono svg-halo", text: cSc[i].toFixed(2) }, g);
+              if (n > 1 && isSel) svgEl("text", { x: px, y: yf(kSc[i]) + 16, "text-anchor": anc, "font-size": 9.8, "font-weight": 700, fill: "#1A73E8", class: "svg-mono svg-halo", text: kSc[i].toFixed(2) }, g);
+            }
+            if (n === 16) svgEl("text", { x: px, y: yf(cOr[i]) - 9, "text-anchor": "end", "font-size": 9.6, fill: "#5F6368", class: "svg-mono", text: "Oracle " + cOr[i].toFixed(2) }, g);
+            svgEl("text", { x: px, y: BASE + 18, "text-anchor": "middle", "font-size": 10.6, "font-weight": isSel ? 800 : 500, fill: isSel ? "#1F9D55" : "#202124", class: "svg-mono", text: "N=" + n }, g);
+            bindTip(g, () => `<b>N=${n}</b><br>Comp CLIP: <b>${cSc[i].toFixed(2)}</b><br>COCO CLIP: <b>${kSc[i].toFixed(2)}</b> · Oracle: <b>${cOr[i].toFixed(2)}</b>`);
+          });
+          svgEl("text", { x: (x0 + x1) / 2, y: BASE + 38, "text-anchor": "middle", "font-size": 11, fill: "#5F6368", text: t("Parallel candidates (no external RM)", "并行候选数（无需外置奖励模型）") }, svg);
+          svgEl("line", { x1: x0, y1: BASE + 0.5, x2: x1, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+        }
+        if (f4Mode === "both") { drawSerial(46, 356); drawParallel(434, 746); }
+        else if (f4Mode === "serial") { drawSerial(60, 728); }
+        else { drawParallel(60, 728); }
+
+        const sk = SK_DATA[skIdx], sn = SN_DATA[snIdx];
+        document.getElementById("sk-pill").textContent = `K = ${sk.k}`;
+        document.getElementById("sk-meta").innerHTML = isZh() ? sk.zh : sk.en;
+        document.getElementById("sn-pill").textContent = `N = ${sn.n}`;
+        document.getElementById("sn-meta").innerHTML = isZh() ? sn.zh : sn.en;
+
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Serial K</th><th class="num">COCO CIDEr</th><th class="num">Zero Baseline</th><th>Parallel N</th><th class="num">Comp CLIP</th><th class="num">COCO CLIP</th></tr></thead><tbody>
+          ${Ks.map((k, i) => `<tr${k === 4 || Ns[i] === 16 ? ' class="hl-row"' : ""}><td><b>K=${k}</b></td><td class="num"><b>${cF[i].toFixed(1)}</b></td><td class="num">${cZ[i].toFixed(1)}</td><td><b>N=${Ns[i]}</b></td><td class="num"><b>${cSc[i].toFixed(2)}</b></td><td class="num">${kSc[i].toFixed(2)}</td></tr>`).join("")}
+        </tbody></table>`;
+      }
+      document.getElementById("sk-range").addEventListener("input", (ev) => { skIdx = parseInt(ev.target.value, 10); renderFig4(); });
+      document.getElementById("sn-range").addEventListener("input", (ev) => { snIdx = parseInt(ev.target.value, 10); renderFig4(); });
+
+      // ================================================================
+      // FIGURE 5: T2I Search vs. Online RL
+      // ================================================================
+      function renderFig5() {
+        const wrap = document.getElementById("f5-svg-wrap"), tbWrap = document.getElementById("f5-table-wrap");
+        wrap.innerHTML = "";
+        const rows = [
+          { nm: t("Self-scored search (N=8)", "自评分潜空间搜索 (N=8)"), win: 72.9, col: "#1F9D55", hi: true },
+          { nm: t("Joint backbone + flow RL", "主干 + 扩散头联合 RL"), win: 68.8, col: "#1A73E8", hi: true },
+          { nm: t("Flow RL (self-scored)", "仅扩散头 RL（自评分）"), win: 60.4, col: "#669DF6", hi: false },
+          { nm: t("Backbone RL only", "仅主干 RL"), win: 58.3, col: "#93B8F5", hi: false },
+          { nm: t("Flow RL (CLIP)", "仅扩散头 RL（CLIP）"), win: 56.2, col: "#C96442", hi: false },
+          { nm: t("Base model", "基础模型"), win: 56.2, col: "#BDC1C6", hi: false }
+        ];
+        const W = 760, PL = 196, PR = 706, TOP = 12, RH = 38, H = TOP + 6 * RH + 24, xFn = (v) => PL + (PR - PL) * ((v - 40) / 40);
+        const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+        [40, 50, 60, 70, 80].forEach(tk => { svgEl("line", { x1: xFn(tk), y1: TOP, x2: xFn(tk), y2: TOP + 6 * RH - 6, stroke: "#ECEFF1" }, svg); svgEl("text", { x: xFn(tk), y: TOP + 6 * RH + 14, "text-anchor": "middle", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg); });
+        rows.forEach((r, i) => {
+          const ry = TOP + i * RH, g = svgEl("g", {}, svg), w = xFn(r.win) - PL;
+          svgEl("text", { x: PL - 12, y: ry + 18, "text-anchor": "end", "font-size": 12.2, "font-weight": r.hi ? 700 : 500, fill: r.hi ? "#202124" : "#5F6368", text: r.nm }, g);
+          svgEl("path", { d: rBarH(PL, ry + 5, w, 18, 4.5), fill: r.col }, g);
+          svgEl("text", { x: PL + w + 8, y: ry + 18.5, "font-size": 11.4, "font-weight": 700, fill: r.col === "#BDC1C6" ? "#5F6368" : r.col, class: "svg-mono", text: r.win.toFixed(1) + "%" }, g);
+          bindTip(g, () => `<b>${r.nm}</b><br>Compositional Win-Rate: <b>${r.win.toFixed(1)}%</b>`);
+        });
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Method</th><th class="num">Compositional Win-Rate</th></tr></thead><tbody>
+          ${rows.map(r => `<tr${r.hi ? ' class="hl-row"' : ""}><td><b>${r.nm}</b></td><td class="num"><b>${r.win.toFixed(1)}%</b></td></tr>`).join("")}
+        </tbody></table>`;
+      }
+
+      // ================================================================
+      // FIGURE 6: World Models & 3D Robotics
+      // ================================================================
+      let f6Mode = "dyna";
+      function renderFig6() {
+        const wrap = document.getElementById("f6-svg-wrap"), tbWrap = document.getElementById("f6-table-wrap"), leg = document.getElementById("f6-legend");
+        wrap.innerHTML = "";
+        const dyna = [
+          { lb: t("SFT init", "SFT 初始"), tr: 0.0, sd: 0.0, col: "#BDC1C6" },
+          { lb: t("Shared-trunk pessimism", "共享主干悲观集成"), tr: 82.6, sd: 6.0, col: "#D93025" },
+          { lb: t("Independent ensembles", "独立多主干集成"), tr: 52.5, sd: 12.9, col: "#C96442" },
+          { lb: t("Ensembles + online calib.", "独立集成 + 在线校准"), tr: 0.0, sd: 0.0, col: "#1F9D55" }
+        ];
+        const robo = [
+          { nm: "LeWAM + noise steering", sr: 45.2, ood: 37.9, hi: true },
+          { nm: "Flow-Diffusion (8-step)", sr: 43.9, ood: 33.3, hi: false },
+          { nm: "LeWAM (direct flow)", sr: 42.8, ood: 32.1, hi: false },
+          { nm: "DINO-WM (frozen)", sr: 40.3, ood: 33.3, hi: false },
+          { nm: "LeWM (SIGReg)", sr: 34.8, ood: 32.5, hi: false },
+          { nm: "GRU-JEPA", sr: 25.4, ood: 24.6, hi: false },
+          { nm: "TD-MPC2", sr: 14.3, ood: 10.4, hi: false }
+        ];
+        if (f6Mode === "dyna") {
+          document.getElementById("f6-title").textContent = t("World-Model Reward Hacking Rate (%, lower is better)", "世界模型假高分陷阱率（%，越低越好）");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#D93025"></span>${t("Shared-trunk bias", "共享主干偏置")}</span><span class="li"><span class="sw" style="background:#1F9D55"></span>${t("Ensembles + calibration (0.0%)", "独立集成 + 在线校准 (0.0%)")}</span>`;
+          const W = 760, PL = 50, PR = 736, TOP = 26, BASE = 228, H = BASE + 38, yFn = (v) => BASE - (BASE - TOP) * (v / 105);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [0, 25, 50, 75, 100].forEach(tk => { svgEl("line", { x1: PL, y1: yFn(tk), x2: PR, y2: yFn(tk), stroke: "#ECEFF1" }, svg); svgEl("text", { x: PL - 8, y: yFn(tk) + 4, "text-anchor": "end", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg); });
+          const slot = (PR - PL) / 4, bw = 68;
+          dyna.forEach((d, i) => {
+            const cx = PL + slot * (i + 0.5), g = svgEl("g", {}, svg);
+            if (d.tr > 0.5) {
+              const hi = yFn(Math.min(104, d.tr + d.sd)), lo = yFn(Math.max(0, d.tr - d.sd));
+              svgEl("path", { d: rBarV(cx - bw / 2, BASE, yFn(d.tr), bw, 5), fill: d.col }, g);
+              svgEl("line", { x1: cx, y1: hi, x2: cx, y2: lo, stroke: "#202124", "stroke-width": 1.6 }, g);
+              svgEl("text", { x: cx, y: hi - 8, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: d.col, class: "svg-mono", text: `${d.tr.toFixed(1)}% ±${d.sd.toFixed(1)}` }, g);
+            } else {
+              svgEl("rect", { x: cx - bw / 2, y: BASE - 4, width: bw, height: 4, rx: 2, fill: d.col }, g);
+              svgEl("text", { x: cx, y: BASE - 13, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: i === 3 ? "#1F9D55" : "#5F6368", class: "svg-mono", text: "0.0%" }, g);
+            }
+            svgEl("text", { x: cx, y: BASE + 22, "text-anchor": "middle", "font-size": 12, "font-weight": i === 3 ? 700 : 500, fill: i === 3 ? "#1F9D55" : "#202124", text: d.lb }, g);
+            bindTip(g, () => `<b>${d.lb}</b><br>Trap exploit rate: <b>${d.tr.toFixed(1)}% ± ${d.sd.toFixed(1)}%</b>`);
+          });
+          svgEl("line", { x1: PL, y1: BASE + 0.5, x2: PR, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
+        } else {
+          document.getElementById("f6-title").textContent = t("3D Robotic Manipulation Success Rate (10 Tasks, 3 Seeds)", "3D 机械臂操作成功率（10 任务，3 种子）");
+          leg.innerHTML = `<span class="li"><span class="sw" style="background:#1A73E8"></span>${t("Overall SR (%)", "综合成功率 (%)")}</span><span class="li"><span class="sw" style="background:#1F9D55"></span>OOD (%)</span>`;
+          const W = 760, PL = 196, PR = 710, TOP = 12, RH = 38, H = TOP + 7 * RH + 24, xFn = (v) => PL + (PR - PL) * (v / 50);
+          const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+          [0, 10, 20, 30, 40, 50].forEach(tk => { svgEl("line", { x1: xFn(tk), y1: TOP, x2: xFn(tk), y2: TOP + 7 * RH - 6, stroke: "#ECEFF1" }, svg); svgEl("text", { x: xFn(tk), y: TOP + 7 * RH + 14, "text-anchor": "middle", "font-size": 11, fill: "#80868B", class: "svg-mono", text: tk + "%" }, svg); });
+          robo.forEach((r, i) => {
+            const ry = TOP + i * RH, g = svgEl("g", {}, svg), ws = xFn(r.sr) - PL, wo = xFn(r.ood) - PL;
+            svgEl("text", { x: PL - 12, y: ry + 18, "text-anchor": "end", "font-size": 12, "font-weight": r.hi ? 700 : 500, fill: r.hi ? "#1A73E8" : "#202124", text: r.nm }, g);
+            svgEl("path", { d: rBarH(PL, ry + 3, ws, 12, 3.5), fill: r.hi ? "#1A73E8" : "#93B8F5" }, g);
+            svgEl("path", { d: rBarH(PL, ry + 17, wo, 10.5, 3.5), fill: r.hi ? "#1F9D55" : "#A8DAB5" }, g);
+            svgEl("text", { x: PL + ws + 7, y: ry + 12.5, "font-size": 10.6, "font-weight": 700, fill: r.hi ? "#1A73E8" : "#3C4043", class: "svg-mono", text: r.sr.toFixed(1) + "%" }, g);
+            svgEl("text", { x: PL + wo + 7, y: ry + 26, "font-size": 10, fill: r.hi ? "#1F9D55" : "#5F6368", class: "svg-mono", text: r.ood.toFixed(1) + "%" }, g);
+            bindTip(g, () => `<b>${r.nm}</b><br>Overall: <b>${r.sr}%</b> · OOD: <b>${r.ood}%</b>`);
+          });
+        }
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Benchmark / Method</th><th class="num">Metric</th></tr></thead><tbody>
+          ${dyna.map((d, i) => `<tr${i === 3 ? ' class="hl-row"' : ""}><td>World-Model · ${d.lb}</td><td class="num"><b>${d.tr.toFixed(1)}%</b> trap</td></tr>`).join("")}
+          ${robo.map(r => `<tr${r.hi ? ' class="hl-row"' : ""}><td>Robotics · ${r.nm}</td><td class="num"><b>${r.sr.toFixed(1)}%</b> (${r.ood.toFixed(1)}% OOD)</td></tr>`).join("")}
+        </tbody></table>`;
+      }
+
+      // ================================================================
+      // WIDGET 3: Quick Scenario Picker (Exact Twin of Post #01)
+      // ================================================================
+      const pk = { sym: false, vis: true, selfv: false, wm: false };
+      function updatePicker() {
+        const rec = document.getElementById("pk-rec"), why = document.getElementById("pk-why");
+        let title, desc;
+        if (pk.sym && !pk.vis && !pk.wm) {
+          title = t("Standard Token-CoT RL", "标准离散 Token-CoT RL");
+          desc = t("Exact arithmetic and code benefit from lossless discrete tokens (64.3% vs 27.0%).", "精确算术与代码依赖无损符号表示，直接用离散 Token-CoT 效果最好（64.3% vs 27.0%）。");
+        } else if (pk.wm) {
+          title = t("Independent Ensembles + Online Calibration (+ Noise Steering)", "独立多主干集成 + 在线校准（+ 噪声空间搜索）");
+          desc = t("Eliminates shared-encoder OOD reward hacking (82.6% → 0.0%) and improves 3D control via test-time noise search (+5.8% OOD).", "消除共享主干的 OOD 刷分陷阱（82.6% → 0.0%），并在机器人控制上通过噪声空间搜索提升 +5.8% OOD。");
+        } else if (pk.selfv) {
+          title = t("Self-Scored Parallel Latent Search (N=8–16) + Joint RL", "自评分并行潜空间搜索（N=8–16）+ 联合微调");
+          desc = t("Scoring candidate latents with the model's own cross-modal likelihood scales smoothly without an external reward model (56.2% → 72.9%).", "用模型自身跨模态似然打分即可稳定扩展并行搜索（56.2% → 72.9%），无需外置奖励模型。");
+        } else {
+          title = t("On-Manifold Latent RL (vMF Simplex, K=4, Joint Updates)", "流形内潜空间 RL（vMF 单纯形，K=4，双端联合更新）");
+          desc = t("Avoids visual verbalization loss, leads on COCO (101.3 CIDEr) and 7B QA (3.05× faster than CoT); verify with K=0/Zero/Rand checks.", "避免视觉信息被文本瓶颈压缩，在 COCO（101.3 CIDEr）和 7B 问答（快 3.05×）上占优；上线前必做置零/随机替换验证。");
+        }
+        rec.textContent = (isZh() ? "推荐方案：" : "Recommended: ") + title;
+        why.textContent = desc;
+      }
+      [["pk-sym", "sym"], ["pk-vis", "vis"], ["pk-selfv", "selfv"], ["pk-wm", "wm"]].forEach(([id, k]) => {
+        document.getElementById(id).addEventListener("click", (ev) => {
+          pk[k] = !pk[k]; ev.currentTarget.classList.toggle("on", pk[k]); updatePicker();
+        });
+      });
+
+      // ================================================================
+      // COLLAPSIBLE APPENDIX TABLE (Exact Twin of Post #01)
+      // ================================================================
+      const APPENDIX_ROWS = [
+        { cat: "qa", taskEn: "Symbolic Math (1.4B)", taskZh: "符号算术推理 (1.4B)", win: "Token CoT (32 tok)", val: "64.3% Val", noteEn: "Beats Latent (27.0%); digital register wins exact carry-over", noteZh: "领先潜空间（27.0%）；精确进位仍是文字占优", hi: false },
+        { cat: "qa", taskEn: "General QA (LeT-7B)", taskZh: "通用问答 (LeT-7B)", win: "vMF Simplex (K=4, Zero-SFT)", val: "21.3% OOD · 137 ms", noteEn: "+3.2% OOD vs Token CoT (18.1%) at 3.05× lower latency (417 ms)", noteZh: "比 Token CoT（18.1%）高 +3.2% OOD，推理快 3.05×", hi: true },
+        { cat: "vision", taskEn: "2D Visual Reasoning", taskZh: "2D 视觉推理 (480v/300o)", win: "vMF Simplex (K=8)", val: "44.2% Val / 24.0% OOD", noteEn: "Crushes Token CoT (32.1% Val); −35% drop when zeroed", noteZh: "大幅领先 Token CoT（32.1%）；置零暴跌 −35%（真因果）", hi: true },
+        { cat: "vision", taskEn: "3D CLEVR-Math", taskZh: "3D CLEVR 计数", win: "vMF Simplex (K=8)", val: "31.7% Val (#1)", noteEn: "Caught as attention sink: Random == Full (31.0%)", noteZh: "抓出注意力槽：随机替换与完整分数持平（31.0%）", hi: false },
+        { cat: "vision", taskEn: "COCO Captioning (n=400)", taskZh: "COCO 真实照片描述", win: "vMF Simplex (K=4, Zero-SFT)", val: "101.3 CIDEr", noteEn: "Peaks at K=4 (−3.8 if zeroed); SFT warmup hurt (96.2)", noteZh: "K=4 达峰（置零掉 3.8）；提前 SFT 反降为 96.2", hi: true },
+        { cat: "t2i", taskEn: "T2I Compositional Search", taskZh: "文生图并行搜索 (N=8)", win: "Self-Scored Latent Search", val: "72.9% Win · Zero RM", noteEn: "Up from 56.2% Base; N=1→16 climbs monotonically (26.05→28.44)", noteZh: "从 56.2% 跃升至 72.9%，N=1→16 单调上涨", hi: true },
+        { cat: "t2i", taskEn: "T2I Online RL", taskZh: "文生图在线 RL", win: "Joint Backbone + Flow GRPO", val: "68.8% Win", noteEn: "Beats Backbone-only (58.3%) and Flow-only (56.2%)", noteZh: "明显优于单边更新主干（58.3%）或扩散头（56.2%）", hi: false },
+        { cat: "wm", taskEn: "World-Model OOD Traps", taskZh: "世界模型假高分陷阱 (3 seeds)", win: "Multi-Trunk + Online Dyna", val: "0.0% ± 0.0% Traps", noteEn: "Cuts shared-trunk pessimism traps from 82.6% → 0.0%", noteZh: "将共享主干悲观集成的 82.6% 陷阱率彻底归零", hi: true },
+        { cat: "wm", taskEn: "3D Robotics (10 MuJoCo tasks)", taskZh: "3D 机械臂操作 (10 任务)", win: "LeWAM + Noise Steering", val: "45.2% SR / 37.9% OOD", noteEn: "+5.8% OOD gain over direct flow (32.1%) via latent noise search", noteZh: "测试时噪声搜索带来 +5.8% OOD 净增（32.1% → 37.9%）", hi: true }
+      ];
+      let appFilter = "all";
+      function renderAppendix() {
+        const tb = document.getElementById("appendixBody");
+        tb.innerHTML = APPENDIX_ROWS.filter(r => appFilter === "all" || r.cat === appFilter).map(r => `
+          <tr${r.hi ? ' class="hl-row"' : ""}>
+            <td><b>${isZh() ? r.taskZh : r.taskEn}</b></td>
+            <td><code>${r.win}</code></td>
+            <td class="num"><b>${r.val}</b></td>
+            <td>${isZh() ? r.noteZh : r.noteEn}</td>
+          </tr>`).join("");
+      }
+      document.querySelectorAll(".tf-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          appFilter = btn.dataset.filter;
+          renderAppendix();
+        });
+      });
+
+      // ================================================================
+      // WIRE CONTROLS, TABLE TOGGLES, LANGUAGE & TOC SCROLL-SPY
+      // ================================================================
+      function syncTableToggleLabels() {
+        document.querySelectorAll(".tgl-btn[data-tb]").forEach(btn => {
+          const showingTb = btn.dataset.tb === "1";
+          btn.textContent = showingTb ? (isZh() ? "图表" : "Chart") : (isZh() ? "表格" : "Table");
+        });
+      }
+      function renderAll() {
+        renderFig1(); renderFig2(); renderFig3(); renderFig4(); renderFig5(); renderFig6();
+        updateManifoldMeta(); updatePicker(); renderAppendix(); syncTableToggleLabels();
+      }
+      function wireTabs(cid, attr, set, fn) {
+        document.querySelectorAll(`#${cid} button`).forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(`#${cid} button`).forEach(b => b.classList.remove("on"));
+            btn.classList.add("on"); set(btn.dataset[attr]); fn();
+          });
+        });
+      }
+      wireTabs("f1-tabs", "mode", v => { f1Mode = v; }, renderFig1);
+      wireTabs("f2-tabs", "mode", v => { f2Mode = v; }, renderFig2);
+      wireTabs("f3-tabs", "reg",  v => { f3Reg = v; }, renderFig3);
+      wireTabs("f3-int",  "pi",   v => { f3Int = parseInt(v, 10); }, renderFig3);
+      wireTabs("f4-tabs", "mode", v => { f4Mode = v; }, renderFig4);
+      wireTabs("f6-tabs", "mode", v => { f6Mode = v; }, renderFig6);
+
+      [["f1-tgl","f1-svg-wrap","f1-table-wrap"],["f2-tgl","f2-svg-wrap","f2-table-wrap"],["f4-tgl","f4-svg-wrap","f4-table-wrap"],["f5-tgl","f5-svg-wrap","f5-table-wrap"],["f6-tgl","f6-svg-wrap","f6-table-wrap"]].forEach(([b,s,tb]) => {
+        const btn = document.getElementById(b), sw = document.getElementById(s), tw = document.getElementById(tb);
+        btn.addEventListener("click", () => {
+          const show = tw.hasAttribute("hidden");
+          if (show) { tw.removeAttribute("hidden"); sw.setAttribute("hidden", ""); btn.dataset.tb = "1"; }
+          else { tw.setAttribute("hidden", ""); sw.removeAttribute("hidden"); btn.dataset.tb = "0"; }
+          if (b === "f4-tgl") document.getElementById("f4-scrub").style.display = show ? "none" : "grid";
+          syncTableToggleLabels();
+        });
+      });
+
+      function applyLang(lang, updateUrl) {
+        const isEn = lang === "en";
+        root.setAttribute("data-lang", isEn ? "en" : "zh");
+        root.setAttribute("lang", isEn ? "en" : "zh-CN");
+        document.getElementById("btnEn").classList.toggle("on", isEn);
+        document.getElementById("btnZh").classList.toggle("on", !isEn);
+        document.querySelectorAll("a.nav-lang").forEach(a => {
+          const base = a.getAttribute("href").split("?")[0];
+          a.setAttribute("href", `${base}?lang=${isEn ? "en" : "zh"}`);
+        });
+        if (updateUrl && window.history && window.history.replaceState) {
+          const u = new URL(window.location.href);
+          u.searchParams.set("lang", isEn ? "en" : "zh");
+          window.history.replaceState({}, "", u.toString());
+        }
+        renderAll();
+      }
+      document.getElementById("btnZh").addEventListener("click", () => applyLang("zh", true));
+      document.getElementById("btnEn").addEventListener("click", () => applyLang("en", true));
+      applyLang(new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "zh", false);
+
+      document.getElementById("copyCiteBtn").addEventListener("click", (ev) => {
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById("citeBlock").textContent);
+        const btn = ev.currentTarget;
+        btn.textContent = isZh() ? "已复制 ✓" : "Copied ✓";
+        setTimeout(() => { btn.innerHTML = `<span data-zh>复制 BibTeX</span><span data-en>Copy BibTeX</span>`; }, 1500);
+      });
+
+      const secIds = ["intro", "why-latent", "three-fixes", "causal-check", "scaling", "world-models", "takeaways"];
+      const tocLinks = {};
+      document.querySelectorAll("#tocList a").forEach(a => { tocLinks[a.getAttribute("href").slice(1)] = a; });
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach(en => {
+            if (en.isIntersecting && tocLinks[en.target.id]) {
+              Object.values(tocLinks).forEach(l => l.classList.remove("active"));
+              tocLinks[en.target.id].classList.add("active");
+            }
+          });
+        }, { rootMargin: "-18% 0px -68% 0px" });
+        secIds.forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+      }
+    })();
+  </script>
+</body>
+</html>
