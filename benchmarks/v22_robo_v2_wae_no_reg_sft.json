@@ -1,0 +1,549 @@
+{
+  "benchmark": "LatentBench-Robo v2.0 \u2014 WAE (World-Anchored Encoder \u00b7 JEPA No Reg, Per-Task SFT)",
+  "method_family": "WAE (JEPA \u00b7 No Reg)",
+  "provenance": "From-Scratch (Specialist \u00b7 Zero SIGReg, Zero VICReg, Zero EMA Teacher, Zero Pixel Decoder)",
+  "backbones": {
+    "vision": "DualViewResNetSpatialEncoder (100% from-scratch ResNet-18 + 16x16 SpatialSoftmax + 8D Proprio, unmodified from latentlab.models.robo_v2_multitask)",
+    "text": "openai/clip-vit-base-patch32 (frozen, identical to v19/v20)"
+  },
+  "protocol_disclosures": {
+    "data_and_steps": "2,400 target transitions/task (seed=42) reused across official seeds 42, 123, 2026; exact 540 AdamW(lr=4e-4, wd=1e-2) updates at B=96, chunk_k=4, BF16; 12 Clean + 8 OOD episodes/seed executing step_chunk(chunk[0, :2]).",
+    "context_and_endpoints": "Each batch samples 3 preceding dt=2 frames (t-6, t-4, t-2) encoded under torch.no_grad() to unroll the 8 KB action-free recurrent memory M_t, and supervises the Markovian visual action head at both endpoints (z0, a0) and (z1, a1) within the exact locked 2,400-transition buffer and 540 updates.",
+    "regularizers": "NONE (lambda_reg = 0; zero SIGReg, zero VICReg, zero EMA teacher, zero pixel decoder).",
+    "per_task_tuning": "NONE (single shared hyperparameter configuration across all 10 tasks).",
+    "crashes": 0,
+    "hardware": "1x NVIDIA RTX 6000 Ada (48 GB)"
+  },
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "quick": false,
+  "tasks": {
+    "panda_reach_occlusion": {
+      "task_key": "panda_reach_occlusion",
+      "tier": "tier2_sim_simple",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6644,
+          "erank": 5.31
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.6527,
+          "erank": 5.23
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.6243,
+          "erank": 5.07
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 79.17,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.321
+        },
+        "wae_flow_steer": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 79.17,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.398
+        }
+      }
+    },
+    "panda_stack_2stage": {
+      "task_key": "panda_stack_2stage",
+      "tier": "tier3_sim_hard",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6568,
+          "erank": 7.07
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.6436,
+          "erank": 6.78
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.6424,
+          "erank": 7.34
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 77.78,
+          "sr_std": 3.93,
+          "sr_per_seed": [
+            83.33,
+            75.0,
+            75.0
+          ],
+          "progress_mean": 81.5,
+          "ood_or_unseen_sr_mean": 79.17,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.243
+        },
+        "wae_flow_steer": {
+          "sr_mean": 80.56,
+          "sr_std": 3.93,
+          "sr_per_seed": [
+            83.33,
+            75.0,
+            83.33
+          ],
+          "progress_mean": 82.39,
+          "ood_or_unseen_sr_mean": 83.33,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.424
+        }
+      }
+    },
+    "panda_lift_distractor": {
+      "task_key": "panda_lift_distractor",
+      "tier": "tier2_sim_simple",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6931,
+          "erank": 4.62
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.714,
+          "erank": 4.69
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.7267,
+          "erank": 3.99
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 100.0,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.313
+        },
+        "wae_flow_steer": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 100.0,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.499
+        }
+      }
+    },
+    "panda_wipe_hazard": {
+      "task_key": "panda_wipe_hazard",
+      "tier": "tier2_sim_simple",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.5229,
+          "erank": 6.51
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.5318,
+          "erank": 6.47
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.511,
+          "erank": 6.53
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 88.89,
+          "sr_std": 3.93,
+          "sr_per_seed": [
+            91.67,
+            91.67,
+            83.33
+          ],
+          "progress_mean": 88.89,
+          "ood_or_unseen_sr_mean": 70.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.261
+        },
+        "wae_flow_steer": {
+          "sr_mean": 88.89,
+          "sr_std": 3.93,
+          "sr_per_seed": [
+            91.67,
+            91.67,
+            83.33
+          ],
+          "progress_mean": 88.89,
+          "ood_or_unseen_sr_mean": 70.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.548
+        }
+      }
+    },
+    "panda_bifurcate_antonym": {
+      "task_key": "panda_bifurcate_antonym",
+      "tier": "tier2_sim_simple",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.2484,
+          "erank": 3.87
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.2628,
+          "erank": 3.45
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.2545,
+          "erank": 3.86
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 41.67,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.228
+        },
+        "wae_flow_steer": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 41.67,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.407
+        }
+      }
+    },
+    "panda_lift_camshift": {
+      "task_key": "panda_lift_camshift",
+      "tier": "tier2_sim_simple",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6947,
+          "erank": 4.62
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.7192,
+          "erank": 4.28
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.7492,
+          "erank": 3.95
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 100.0,
+          "sr_std": 0.0,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "progress_mean": 100.0,
+          "ood_or_unseen_sr_mean": 95.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.277
+        },
+        "wae_flow_steer": {
+          "sr_mean": 97.22,
+          "sr_std": 3.93,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            91.67
+          ],
+          "progress_mean": 97.22,
+          "ood_or_unseen_sr_mean": 95.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.544
+        }
+      }
+    },
+    "panda_door_causal": {
+      "task_key": "panda_door_causal",
+      "tier": "tier3_sim_hard",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.7237,
+          "erank": 4.26
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.7195,
+          "erank": 4.17
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.7282,
+          "erank": 4.36
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 41.67,
+          "sr_std": 31.18,
+          "sr_per_seed": [
+            75.0,
+            50.0,
+            0.0
+          ],
+          "progress_mean": 43.06,
+          "ood_or_unseen_sr_mean": 41.67,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.337
+        },
+        "wae_flow_steer": {
+          "sr_mean": 41.67,
+          "sr_std": 31.18,
+          "sr_per_seed": [
+            75.0,
+            50.0,
+            0.0
+          ],
+          "progress_mean": 43.06,
+          "ood_or_unseen_sr_mean": 41.67,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.679
+        }
+      }
+    },
+    "panda_se3_perturb": {
+      "task_key": "panda_se3_perturb",
+      "tier": "tier3_sim_hard",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6658,
+          "erank": 6.34
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.6645,
+          "erank": 5.91
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.6592,
+          "erank": 6.61
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 94.44,
+          "sr_std": 7.86,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            83.33
+          ],
+          "progress_mean": 94.44,
+          "ood_or_unseen_sr_mean": 79.17,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.194
+        },
+        "wae_flow_steer": {
+          "sr_mean": 94.44,
+          "sr_std": 7.86,
+          "sr_per_seed": [
+            100.0,
+            100.0,
+            83.33
+          ],
+          "progress_mean": 94.44,
+          "ood_or_unseen_sr_mean": 75.0,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.489
+        }
+      }
+    },
+    "panda_pickplace_clutter": {
+      "task_key": "panda_pickplace_clutter",
+      "tier": "tier3_sim_hard",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6644,
+          "erank": 6.64
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.7208,
+          "erank": 6.27
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.6901,
+          "erank": 6.46
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 66.67,
+          "sr_std": 6.8,
+          "sr_per_seed": [
+            75.0,
+            66.67,
+            58.33
+          ],
+          "progress_mean": 73.61,
+          "ood_or_unseen_sr_mean": 45.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.24
+        },
+        "wae_flow_steer": {
+          "sr_mean": 63.89,
+          "sr_std": 10.39,
+          "sr_per_seed": [
+            75.0,
+            66.67,
+            50.0
+          ],
+          "progress_mean": 73.61,
+          "ood_or_unseen_sr_mean": 45.83,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.449
+        }
+      }
+    },
+    "panda_bimanual_lift": {
+      "task_key": "panda_bimanual_lift",
+      "tier": "tier3_sim_hard",
+      "collapse_guard": [
+        {
+          "seed": 42,
+          "mean_std": 0.6945,
+          "erank": 7.58
+        },
+        {
+          "seed": 123,
+          "mean_std": 0.6481,
+          "erank": 8.05
+        },
+        {
+          "seed": 2026,
+          "mean_std": 0.6791,
+          "erank": 7.6
+        }
+      ],
+      "methods": {
+        "wae_1shot": {
+          "sr_mean": 41.67,
+          "sr_std": 18.0,
+          "sr_per_seed": [
+            16.67,
+            58.33,
+            50.0
+          ],
+          "progress_mean": 74.39,
+          "ood_or_unseen_sr_mean": 37.5,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 5.216
+        },
+        "wae_flow_steer": {
+          "sr_mean": 44.44,
+          "sr_std": 19.64,
+          "sr_per_seed": [
+            16.67,
+            58.33,
+            58.33
+          ],
+          "progress_mean": 75.59,
+          "ood_or_unseen_sr_mean": 37.5,
+          "safety_compliance_mean": 100.0,
+          "step_latency_ms": 9.472
+        }
+      }
+    }
+  },
+  "summary": {
+    "wae_1shot": {
+      "simple_sr": 97.8,
+      "hard_sr": 64.4,
+      "unweighted_sr": 81.1,
+      "weighted_sr_45_55": 79.4,
+      "ood_sr": 67.1,
+      "latency_ms": 5.26,
+      "safety_sr": 100.0
+    },
+    "wae_flow_steer": {
+      "simple_sr": 97.2,
+      "hard_sr": 65.0,
+      "unweighted_sr": 81.1,
+      "weighted_sr_45_55": 79.5,
+      "ood_sr": 67.1,
+      "latency_ms": 9.49,
+      "safety_sr": 100.0
+    }
+  },
+  "references": [
+    {
+      "title": "World-Anchored Encoders: Action-Anchored Physical Representation Learning from Raw Pixels",
+      "authors": "Zihan Jin",
+      "year": 2026,
+      "url": "https://www.alphaxiv.org/abs/2612.world-anchored-physical-representation-learning"
+    },
+    {
+      "title": "Masked Video-Action Prediction",
+      "authors": "Zihan Jin, Dongze Ye, Shawn Li, Yuehan Qin, Defu Cao, Yue Zhao",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2612.29977"
+    }
+  ]
+}
