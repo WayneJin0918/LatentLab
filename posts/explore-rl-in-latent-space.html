@@ -1071,8 +1071,8 @@
         </div>
 
         <div class="ar-eyebrow">
-          <span data-zh>2026 年 12 月 25 日</span>
-          <span data-en>Dec 25, 2026</span>
+          <span data-zh>2026 年 12 月 26 日</span>
+          <span data-en>Dec 26, 2026</span>
           <div class="ar-lang" role="group" aria-label="Language">
             <button type="button" id="btnZh" class="on">中文</button>
             <button type="button" id="btnEn">EN</button>
@@ -1169,12 +1169,12 @@
                   </div>
                 </div>
                 <div class="hero-shot">
-                  <img src="../assets/rl_blog/t2i_pair_bird_clock.png" alt="Text-to-image latent search before and after" />
+                  <img src="../assets/rl_blog/t2i_7b_fox_snow.jpg" alt="LeT-7B-T2I latent search before and after: red fox in snow" />
                   <div class="hero-shot-cap">
-                    <strong data-zh>文生图并行搜索（N=8，零外置 RM）：</strong>
-                    <strong data-en>T2I parallel search (N=8, zero RM): </strong>
-                    <span data-zh>左 Base 漏掉关系，右自评分搜索补齐“白鸟在黑钟左侧”。</span>
-                    <span data-en>Left base drops layout; right self-scored search recovers “white bird left of black clock”.</span>
+                    <strong data-zh>LeT-7B-T2I 并行搜索（N=8，零外置 RM）：</strong>
+                    <strong data-en>LeT-7B-T2I parallel search (N=8, zero RM): </strong>
+                    <span data-zh>左 Base 画出双头畸形狐狸，右自评分搜索选出结构完整的雪地红狐（CLIP +8.7）。</span>
+                    <span data-en>Left base draws a two-headed fox; right self-scored search selects a clean single red fox (+8.7 CLIP).</span>
                   </div>
                 </div>
               </div>
@@ -1204,10 +1204,10 @@
         <!-- Section 1: Background & Historical Lineage -->
         <section id="intro">
           <blockquote class="callout-note" data-zh>
-            <strong>写在前面：</strong>做完上一篇 JEPA 实验后，我顺手测了一个最近大家讨论很多的问题——既然 GRPO 在文字思维链上这么好用，直接搬进连续潜空间里做强化学习，是不是换个采样头就能跑通？实际动手才发现远不是这么回事：第一版跑起来 <code>Pass@8</code> 在涨，贪心准确率却一直趴在 <code>4%</code>；后来好不容易把 3D 场景计数训到全场第一，一做置零检查又发现模型根本没在用隐向量。这篇专栏不讲空泛概念，按实验推进顺序，把我踩过的坑、零成本验证方法和最后跑出来的规律整理成一份记录，供同方向的朋友参考。
+            <strong>写在前面：</strong>做完上一篇 JEPA 实验后，我基于开源的统一嵌入大模型 <a href="https://sihanxu.me/large-embedding-transformer/" target="_blank" rel="noopener"><strong>LeT（Large Embedding Transformer，Sihan Xu 等）</strong></a> 和 LatentLab，顺手测了一个最近大家讨论很多的问题——既然 GRPO 在文字思维链上这么好用，直接搬进连续潜空间里做强化学习，是不是换个采样头就能跑通？实际动手才发现远不是这么回事：第一版跑起来 <code>Pass@8</code> 在涨，贪心准确率却一直趴在 <code>4%</code>；后来好不容易把 3D 场景计数训到全场第一，一做置零检查又发现模型根本没在用隐向量。这篇专栏按实验推进顺序，把踩过的坑、细粒度机制探针、零成本验证方法和下一步实验规划完整整理出来。
           </blockquote>
           <blockquote class="callout-note" data-en>
-            <strong>Motivation:</strong> Right after Post #01, we asked a simple question: GRPO scales reasoning remarkably well on discrete tokens—what happens if we move it straight into continuous latent vectors? Our first version silently stalled at <code>4%</code> greedy accuracy while <code>Pass@8</code> looked healthy; later, our #1 3D counting model turned out to be ignoring its latents completely. This post distills what broke, how to catch fake thinking for free, and what actually scales.
+            <strong>Motivation:</strong> Right after Post #01, building directly on <a href="https://sihanxu.me/large-embedding-transformer/" target="_blank" rel="noopener"><strong>LeT (Large Embedding Transformer, Sihan Xu et al., 2026)</strong></a> and LatentLab, we tested a simple question: GRPO scales reasoning remarkably well on discrete tokens—what happens if we move it straight into continuous latent space? Our first prototype stalled at <code>4%</code> greedy accuracy while <code>Pass@8</code> looked healthy; later, our #1 3D counting model turned out to be ignoring its latents completely. This post unpacks what broke, fine-grained mechanistic probes, zero-cost causal checks, and our next-stage experiment plan.
           </blockquote>
 
           <h2><span data-zh>1. 背景：为什么大家开始关注「潜空间 RL」</span><span data-en>1. Background: Two RL Threads Meeting in Latent Space</span></h2>
@@ -1252,11 +1252,12 @@
             <div class="tl-item is-now">
               <div class="tl-head">
                 <span class="tl-year">2026</span>
+                <span class="tl-tag"><a href="https://github.com/SihanXU/let" target="_blank" rel="noopener">LeT</a></span>
                 <span class="tl-tag" style="background:#E8F0FE;border-color:#BFDBFE;color:#174EA6;">LatentLab</span>
                 <span style="font-size:12.5px;color:#174EA6;font-weight:600;"><span data-zh>本文实测</span><span data-en>This Post</span></span>
               </div>
-              <p data-zh>把两条线放到同一套基准里实打实测了一遍：覆盖<strong>问答、视觉推理、COCO、文生图、世界模型和 3D 机器人</strong>，把流形探索、黑盒排查、并行搜索和在线校准几个关键问题串成一条线。</p>
-              <p data-en>Tests both worlds side by side across <strong>QA, vision, COCO, text-to-image, world models, and 3D robotics</strong>—pinning down on-manifold exploration, causal checks, parallel search, and grounding.</p>
+              <p data-zh>依托 <strong>LeT-1.4B / 7B（文本、COCO、文生图统一嵌入空间）</strong> 与 <strong>LatentLab（世界模型与 3D 机器人）</strong>，在统一实验框架下系统剖析流形内探索、细粒度黑盒机制、并行搜索与在线校准。</p>
+              <p data-en>Builds on <strong>LeT-1.4B / 7B</strong> (unified embedding space for QA, COCO, and T2I) and <strong>LatentLab</strong> (world models &amp; 3D robotics) to probe on-manifold exploration, mechanistic dynamics, parallel search, and grounding.</p>
             </div>
           </div>
         </section>
@@ -1501,11 +1502,45 @@
               <span data-en>Figure 3. Click any regime and intervention pill above to highlight how ablations separate real causal reasoning (COCO, 2D counting) from attention sinks (3D CLEVR) and ignored noise.</span>
             </figcaption>
           </figure>
+
+          <h3><span data-zh>更细粒度的黑盒解剖：隐空间里到底发生了什么？</span><span data-en>Finer-Grained Anatomy: What Actually Happens Inside Latent RL?</span></h3>
+          <p data-zh>
+            把探针再往深处扎一层（图 3B，点击上方三个标签切换），会看到三个在总分表里完全看不见的细粒度现象：
+          </p>
+          <p data-en>
+            Digging one level deeper into our saved checkpoints and training logs (Figure 3B, toggle the three tabs) exposes three fine-grained dynamics hidden behind headline averages:
+          </p>
+          <ul class="prose-list">
+            <li><span data-zh><strong>① 两阶段「脉冲式」计算与线性探针陷阱：</strong>把 <code>vMF simplex</code> 逐步截断（<code>K=0→8</code>），视觉加权计数准确率稳步从 <code>34.2%</code> 爬到 <code>78.3%</code>，特征有效秩 <code>eRank</code> 自发走出<strong>两轮“展开→压缩”脉冲</strong>（<code>6.3 → 15.2 → 7.0 → 16.0 → 7.8</code>），Logit Lens 也在第 1 步（100% 数字）和第 5 步（98.1% 修正数字）出现两轮精炼。相反，<strong>连线性探针都会骗人</strong>——100% 假思考的高斯噪声模型，线性探针 <code>R²</code> 依然高达 <code>0.962</code>（因为视觉残差流本来就带着特征），只有逐步截断和置零干预才靠得住。</span><span data-en><strong>(1) Two-pass rhythmic compute &amp; the Linear Probe trap:</strong> Truncating <code>vMF simplex</code> step-by-step lifts weighted counting smoothly from <code>34.2% → 78.3%</code> while <code>eRank</code> pulses twice (<code>6.3 → 15.2 → 7.0 → 16.0 → 7.8</code>) and Logit Lens shows two digit-refinement passes (<code>k=1</code> and <code>k=5</code>). Critically, even 100% placebo isotropic noise still reads <code>Linear Probe R² = 0.962</code> from visual residual carryover—only causal truncation proves genuine compute.</span></li>
+            <li><span data-zh><strong>② 隐藏的第四种状态——「训练期抗坍缩正则」：</strong>在通用问答（G1）上，直接作答 <code>Direct RL (K=0)</code> 在第 120 步就彻底模式坍缩（<code>Pass@8</code> 从 <code>88.7%</code> 暴跌到 <code>38.7%</code>，和 <code>Pass@1</code> 重合）；而加上隐空间探索后，即使推理时 <code>K=0 ≈ Full</code>，它在训练期稳住了策略熵（<code>Pass@8 = 76.8%</code>），把 <code>ARC-Challenge OOD</code> 推高了 <code>+7.7%</code>。</span><span data-en><strong>(2) A 4th hidden regime — Training-Time Entropy Regularization:</strong> On general QA (G1), <code>Direct RL (K=0)</code> suffers total mode collapse by step 120 (<code>Pass@8: 88.7% → 38.7%</code>), whereas latent RL preserves <code>Pass@8 = 76.8%</code> and lifts <code>ARC-C OOD +7.7%</code> even when test-time <code>K=0 ≈ Full</code>.</span></li>
+            <li><span data-zh><strong>③ 预训练先验悖论（SFT 锁死 vs 7B 初始冲击）：</strong>在 COCO 原生任务上，提前做 50 步 SFT 虽然起点高（<code>94.7</code>），但把隐向量锁死在原地（终点 <code>96.2</code>）；反而是 <code>Zero-SFT</code> 顶住第 0 步冲击后一路爬到 <code>101.1</code>（<code>+23.6</code>）。模型放大到 <strong>LeT-7B</strong> 时，更尖锐的先验让第 0 步冲击更猛（<code>51.7</code> vs <code>77.5</code>），160 步内狂拉 <code>+39.2 CIDEr</code> 且仍在爬升——直接催生了我们在第 7 节规划的零初始化残差门实验（<code>W3-4</code>）。</span><span data-en><strong>(3) The Pretraining-Prior Paradox:</strong> On native COCO, 50-step SFT starts high (<code>94.7</code>) yet locks latents at <code>96.2</code>, whereas <code>Zero-SFT</code> climbs <code>77.5 → 101.1 (+23.6)</code>. Scaling to <strong>LeT-7B</strong> amplifies Step-0 shock (<code>51.7</code> vs <code>77.5</code>) with a steeper <code>+39.2</code> climb still rising at step 160—motivating our Wave 3 zero-init residual gate experiment (<code>W3-4</code>).</span></li>
+          </ul>
+
+          <!-- Interactive Fine-Grained Mechanistic Figure 3B (Aligned with Post #01 Fig 4B) -->
+          <figure class="viz" id="fig-mech">
+            <div class="vh">
+              <h4 id="fm-title">Fine-Grained Latent RL Dynamics &amp; Mechanistic Probes</h4>
+              <div class="vh-controls">
+                <div class="seg-pill" id="fm-tabs">
+                  <button type="button" data-mode="trunc" class="on"><span data-zh>逐步截断与脉冲秩</span><span data-en>Truncation &amp; eRank</span></button>
+                  <button type="button" data-mode="train"><span data-zh>训练期坍缩动态</span><span data-en>Training Collapse</span></button>
+                  <button type="button" data-mode="prior"><span data-zh>先验悖论 (1.4B/7B)</span><span data-en>Prior Paradox</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="legend" id="fm-legend"></div>
+            <div id="fm-svg-wrap"></div>
+            <div class="src-row">
+              <b>LatentLab × LeT</b>
+              <span>Step-wise mechanistic probes (n=480) &amp; 200-step training telemetry (LeT-1.4B / 7B)</span>
+            </div>
+            <figcaption id="fm-cap"></figcaption>
+          </figure>
         </section>
 
         <!-- Section 5: Serial Depth vs. Parallel Search (Unified Interactive Figure 4 + Figure 5) -->
         <section id="scaling">
-          <h2><span data-zh>5. 潜空间怎么扩算力：串行加深很快见顶，并行搜索却一路在涨</span><span data-en>5. The Scaling Twist: Serial Depth Peaks Early, Parallel Search Climbs</span></h2>
+          <h2><span data-zh>5. 潜空间怎么扩算力：串行加深很快见顶，并行搜索却一路在涨（直到 N=32 触及自验证上限）</span><span data-en>5. The Scaling Twist: Serial Depth Peaks Early, Parallel Search Climbs—Until N=32</span></h2>
 
           <p data-zh>
             既然确认隐向量真在干活，下一个很自然的问题就是：在文字 RL 里，把思维链越拉越长通常越强；在连续潜空间里，把步数 <code>K</code> 拉长也会一直涨分吗？我们在 COCO 上把步数从 <code>K=0</code> 一路测到 <code>K=12</code>（图 4 左），结论很干脆——<strong>不能</strong>。连续状态每多滚一步就会累积模拟漂移，效果在 <strong><code>K=4</code>（101.3 CIDEr）</strong> 达到峰值，继续拉到 <code>K=12</code> 反而跌回 <code>98.2</code>，幻觉率也从 <code>7.0%</code> 涨到了 <code>9.2%</code>。
@@ -1514,10 +1549,13 @@
             With causal latents verified, we swept serial depth on COCO from <code>K=0</code> to <code>K=12</code> (Figure 4, left). Unlike long text chains, continuous states accumulate analog drift: accuracy peaks sharply at <strong><code>K=4</code> (101.3 CIDEr)</strong> and slides back to <code>98.2</code> at <code>K=12</code> as hallucinations rise to <code>9.2%</code>.
           </p>
           <p data-zh>
-            既然纵向加深容易飘，我们改成了横向<strong>并行搜索</strong>。如果模型本身同时具备理解和生成能力，生成的候选图像潜变量根本不用解码成像素，也不需要外接 CLIP，直接送回<strong>同一个模型</strong>算一遍原 Prompt 似然，它自己就是零成本打分器。并行候选数从 <code>N=1</code> 扩到 <code>16</code>，组合 CLIPScore 稳稳单调上涨（<code>26.05 → 28.44</code>，拿到 Oracle 上界的 94%）；仅 <code>N=8</code> 就把组合胜率从 <strong><code>56.2%</code> 拉到 <code>72.9%</code></strong>（图 5）。
+            既然纵向加深容易飘，我们改成了横向<strong>并行搜索</strong>。依托 <strong>LeT</strong> 的统一理解—生成架构，生成的候选图像潜变量不用解码成像素，也不需要外接 CLIP，直接送回<strong>同一个 LeT 主干</strong>算一遍原 Prompt 似然，自己就是零成本打分器。在 <code>LeT-1.4B-T2I</code>（<code>N=1→16</code>）和刚刚补充跑完的 <strong><code>LeT-7B-T2I</code>（<code>N=1→32</code>，Spearman 秩相关 <code>ρ = +0.377</code>）</strong> 上，组合胜率都在 <code>N=8–16</code> 冲上 <strong><code>72.9%</code></strong>（7B 甚至超过单 Prompt CLIP 最大值 <code>66.7%</code>，CLIP <code>27.41 → 29.58</code>）。
+          </p>
+          <p data-zh>
+            但把 <code>LeT-7B-T2I</code> 继续推到 <strong><code>N=32</code></strong> 时，我们抓到了一个极其关键的细粒度拐点：整体 CLIP 几乎停在原地（<code>29.58 → 29.65</code>），<strong>组合胜率反而从 <code>72.9%</code> 掉回了 <code>60.4%</code>（<code>−12.5%</code>）</strong>！这正是<strong>自验证器的 Goodhart 效应</strong>——任何学出来的内部打分器（不管是文生图自评分，还是下一节的物理世界模型）都有有限的信任半径（这里约为 <code>N=8–16</code>），超过这个半径硬刷分，就会开始钻打分器自己的偏置漏洞。
           </p>
           <p data-en>
-            Instead of going deeper, we went <strong>wider in parallel</strong>. In a unified model, candidate image latents feed straight back into the <strong>same model</strong> to score prompt likelihood—a free self-verifier with <strong>no external reward model</strong>. Scaling <code>N=1 → 16</code> lifts compositional CLIPScore monotonically (<code>26.05 → 28.44</code>, 94% of Oracle), jumping win-rate from <strong><code>56.2%</code> to <code>72.9%</code></strong> at <code>N=8</code> (Figure 5).
+            Instead of going deeper, we went <strong>wider in parallel</strong>. Because <strong>LeT</strong> shares one embedding space for understanding and generation, candidate image latents feed straight back into the <strong>same LeT model</strong> to score prompt likelihood—a free self-verifier with <strong>no external reward model</strong>. Across both <code>LeT-1.4B-T2I</code> (<code>N=1→16</code>) and our new <strong><code>LeT-7B-T2I</code> sweep (<code>N=1→32</code>, Spearman <code>ρ = +0.377</code>)</strong>, compositional win-rate climbs cleanly to <strong><code>72.9%</code></strong> at <code>N=8–16</code> (CLIP <code>27.41 → 29.58</code>). Pushing further to <strong><code>N=32</code></strong> exposes a crisp <strong>self-verifier Goodhart inflection</strong>: CLIP stalls at <code>29.65</code> while compositional win-rate drops from <code>72.9% → 60.4%</code>—confirming that every learned internal scorer has a finite trust radius.
           </p>
 
           <!-- Unified Interactive Figure 4 (SVG Curves + Directly Linked K/N Scrubbers) -->
@@ -1534,10 +1572,10 @@
               </div>
             </div>
             <div class="legend">
-              <span class="li"><span class="sw" style="background:#1A73E8"></span><span data-zh>完整隐思考 / COCO CLIP</span><span data-en>Full latent / COCO CLIP</span></span>
-              <span class="li"><span class="sw" style="background:#1F9D55"></span><span data-zh>组合 CLIP（自评分）</span><span data-en>Compositional CLIP (self-scored)</span></span>
+              <span class="li"><span class="sw" style="background:#1F9D55"></span><span data-zh>LeT-7B-T2I（N=1..32，零外置 RM）</span><span data-en>LeT-7B-T2I (N=1..32, Zero RM)</span></span>
+              <span class="li"><span class="sw" style="background:#1A73E8"></span><span data-zh>完整隐思考 / LeT-1.4B-T2I</span><span data-en>Full latent / LeT-1.4B-T2I</span></span>
               <span class="li"><span class="ln dash" style="border-top-color:#80868B"></span><span data-zh>置零基线</span><span data-en>Zero-latent baseline</span></span>
-              <span class="li"><span class="ln dot" style="border-top-color:#9AA0A6"></span><span data-zh>Oracle 上界</span><span data-en>Oracle CLIP bound</span></span>
+              <span class="li"><span class="ln dot" style="border-top-color:#9AA0A6"></span><span data-zh>7B Oracle CLIP 上界</span><span data-en>7B Oracle CLIP bound</span></span>
             </div>
             <div id="f4-svg-wrap"></div>
 
@@ -1553,22 +1591,22 @@
               </div>
               <div class="scrub-card">
                 <div class="scrub-top">
-                  <span><span data-zh>拖动查看并行搜索 N（文生图）</span><span data-en>Scrub Parallel Width N (T2I)</span></span>
+                  <span><span data-zh>拖动查看并行搜索 N（LeT-7B-T2I）</span><span data-en>Scrub Parallel Width N (LeT-7B-T2I)</span></span>
                   <span class="scrub-pill" id="sn-pill" style="background:#E6F4EA;color:#137333;">N = 8</span>
                 </div>
-                <input type="range" class="scrub-range" id="sn-range" min="0" max="4" step="1" value="3" style="accent-color:#1F9D55;" />
+                <input type="range" class="scrub-range" id="sn-range" min="0" max="5" step="1" value="3" style="accent-color:#1F9D55;" />
                 <div class="scrub-meta" id="sn-meta"></div>
               </div>
             </div>
 
             <div id="f4-table-wrap" class="data-table-wrap" hidden></div>
             <div class="src-row">
-              <b>LatentLab</b>
-              <span>COCO Test (n=400) &amp; Text-to-Image generation (no external RM)</span>
+              <b>LatentLab × LeT</b>
+              <span>COCO Test (n=400) &amp; LeT-1.4B / 7B-T2I Compositional Search (48 prompts, ρ=+0.377)</span>
             </div>
             <figcaption>
-              <span data-zh>Figure 4. 拖动下方滑块可实时定位曲线上的对应点：串行深度在 <code>K=4</code> 达峰后漂移回落，而并行自评分搜索 <code>N=1→16</code> 稳定单调上升。</span>
-              <span data-en>Figure 4. Drag the sliders below to inspect points live on the curves: serial depth peaks at <code>K=4</code> before drifting, whereas self-scored parallel search climbs smoothly from <code>N=1</code> to <code>16</code>.</span>
+              <span data-zh>Figure 4. 拖动下方滑块实时定位曲线点：串行深度在 <code>K=4</code> 见顶回落；并行自评分搜索在 <code>N=8–16</code> 稳步拉满（72.9% 胜率），继续拖到 <code>N=32</code> 则出现自验证器 Goodhart 回落（60.4%）。</span>
+              <span data-en>Figure 4. Drag the sliders below to inspect live points: serial depth peaks at <code>K=4</code>; parallel self-scored search peaks at <code>N=8–16</code> (72.9% win-rate) before Goodharting at <code>N=32</code> (60.4%).</span>
             </figcaption>
           </figure>
 
@@ -1576,8 +1614,8 @@
           <figure class="viz" id="fig-t2i">
             <div class="vh">
               <h4>
-                <span data-zh>文生图实测：自评分潜空间搜索 vs. 在线 RL</span>
-                <span data-en>Text-to-Image: Self-Scored Latent Search vs. Online RL</span>
+                <span data-zh>LeT-7B-T2I 实拍对比（50 步）：自评分潜空间搜索 vs. 在线 RL</span>
+                <span data-en>LeT-7B-T2I Visual Showcase (50 Steps): Self-Scored Search vs. Online RL</span>
               </h4>
               <button type="button" class="tgl-btn" id="f5-tgl" data-tb="0"><span data-zh>表格</span><span data-en>Table</span></button>
             </div>
@@ -1585,43 +1623,43 @@
             <div class="t2i-gallery">
               <div class="t2i-card">
                 <div class="t2i-img-box">
-                  <img src="../assets/rl_blog/t2i_pair_bird_clock.png" alt="A white bird to the left of a black clock" loading="lazy" />
-                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                  <img src="../assets/rl_blog/t2i_7b_fox_snow.jpg" alt="A red fox standing beside a wooden fence in fresh white snow" loading="lazy" />
+                  <span class="t2i-tag-l">Base (N=1)</span><span class="t2i-tag-r">Search N=8 (+8.7)</span><div class="t2i-mid"></div>
                 </div>
-                <div class="t2i-prompt">“A white bird to the left of a black clock”</div>
+                <div class="t2i-prompt">“A red fox standing beside a wooden fence in fresh white snow.”</div>
               </div>
               <div class="t2i-card">
                 <div class="t2i-img-box">
-                  <img src="../assets/rl_blog/t2i_pair_clock_horse.png" alt="A black clock and a white horse" loading="lazy" />
-                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                  <img src="../assets/rl_blog/t2i_7b_coffee_croissant.jpg" alt="A black coffee mug next to a fresh golden croissant on a white marble table" loading="lazy" />
+                  <span class="t2i-tag-l">Base (N=1)</span><span class="t2i-tag-r">Search N=8 (+7.1)</span><div class="t2i-mid"></div>
                 </div>
-                <div class="t2i-prompt">“A black clock and a white horse”</div>
+                <div class="t2i-prompt">“A black coffee mug next to a fresh golden croissant on a white marble table.”</div>
               </div>
               <div class="t2i-card">
                 <div class="t2i-img-box">
-                  <img src="../assets/rl_blog/t2i_pair_vase_bike.png" alt="A black vase in front of a bicycle" loading="lazy" />
-                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                  <img src="../assets/rl_blog/t2i_7b_dog_bike.jpg" alt="A golden retriever sitting next to a red bicycle on a sunny beach" loading="lazy" />
+                  <span class="t2i-tag-l">Base (N=1)</span><span class="t2i-tag-r">Search N=8 (+2.8)</span><div class="t2i-mid"></div>
                 </div>
-                <div class="t2i-prompt">“A black vase in front of a bicycle”</div>
+                <div class="t2i-prompt">“A golden retriever sitting next to a red bicycle on a sunny beach.”</div>
               </div>
               <div class="t2i-card">
                 <div class="t2i-img-box">
-                  <img src="../assets/rl_blog/t2i_pair_car_cup.png" alt="An orange car to the left of a red cup" loading="lazy" />
-                  <span class="t2i-tag-l">Base</span><span class="t2i-tag-r">Search (N=8)</span><div class="t2i-mid"></div>
+                  <img src="../assets/rl_blog/t2i_7b_cat_books.jpg" alt="A white cat sleeping on a stack of old books beside a brass lamp" loading="lazy" />
+                  <span class="t2i-tag-l">Base (N=1)</span><span class="t2i-tag-r">Search N=8 (+0.8)</span><div class="t2i-mid"></div>
                 </div>
-                <div class="t2i-prompt">“An orange car to the left of a red cup”</div>
+                <div class="t2i-prompt">“A white cat sleeping on a stack of old books beside a brass lamp.”</div>
               </div>
             </div>
 
             <div id="f5-svg-wrap"></div>
             <div id="f5-table-wrap" class="data-table-wrap" hidden></div>
             <div class="src-row">
-              <b>LatentLab</b>
-              <span>1.4B unified text-to-image model · 48 compositional prompts</span>
+              <b>LatentLab × LeT</b>
+              <span>Top: LeT-7B-T2I (50 steps, Zero RM, ΔCLIP shown) · Bottom: LeT-1.4B-T2I online RL (48 comp prompts)</span>
             </div>
             <figcaption>
-              <span data-zh>Figure 5. 上：不靠外置奖励模型，仅用自身跨模态一致性做 <code>N=8</code> 搜索就补回了漏掉的物体与空间关系。下：在线 RL 中，联合更新主干与扩散头（<code>68.8%</code>）同样大幅领先单边更新（<code>58.3% / 56.2%</code>）。</span>
-              <span data-en>Figure 5. Top: Self-scored latent search (<code>N=8</code>, no external RM) recovers dropped objects and spatial layout. Bottom: In online RL, joint backbone + flow updates (<code>68.8%</code>) beat updating either side alone (<code>58.3% / 56.2%</code>).</span>
+              <span data-zh>Figure 5. 上：基于 <code>LeT-7B-T2I</code>（50 步推理、零外置 RM），仅靠模型自身图文一致性做 <code>N=8</code> 潜空间搜索，就能剔除双头狐狸、畸形双座车架与裁切构图（ΔCLIP 最高 +8.7）。下：在线 RL 中，联合更新主干与扩散头（<code>68.8%</code>）同样大幅领先单边更新（<code>58.3% / 56.2%</code>）。</span>
+              <span data-en>Figure 5. Top: On <code>LeT-7B-T2I</code> (50 steps, zero external RM), self-scored <code>N=8</code> latent search eliminates anatomical artifacts (two-headed fox, fused bike frame) and awkward crops (up to +8.7 CLIP). Bottom: In online RL, joint backbone + flow updates (<code>68.8%</code>) beat either side alone (<code>58.3% / 56.2%</code>).</span>
             </figcaption>
           </figure>
         </section>
@@ -1767,22 +1805,74 @@
               <p class="picker-why" id="pk-why"></p>
             </div>
           </div>
+
+          <h3><span data-zh>下一步细粒度实验规划（Wave 3 Roadmap）</span><span data-en>Next-Stage Fine-Grained Experiment Plan (Wave 3)</span></h3>
+          <p data-zh>
+            这篇实证已经把潜空间 RL 的主要机制与失效边界拉了出来，但还有几个更细粒度的问题值得继续深挖。我们在 <a href="https://github.com/WayneJin0918/LatentLab/blob/main/docs/EXPLORE_RL_IN_LATENT_SPACE_PLAN.md" target="_blank" rel="noopener"><code>EXPLORE_RL_IN_LATENT_SPACE_PLAN.md</code></a> 中规划了 5 组 Wave 3 受控实验（其中 <code>W3-2</code> 已完成并写入第 5 节）：
+          </p>
+          <p data-en>
+            To push from headline findings to a full fine-grained theory of Latent RL, we laid out 5 surgical Wave 3 experiments in <a href="https://github.com/WayneJin0918/LatentLab/blob/main/docs/EXPLORE_RL_IN_LATENT_SPACE_PLAN.md" target="_blank" rel="noopener"><code>EXPLORE_RL_IN_LATENT_SPACE_PLAN.md</code></a> (with <code>W3-2</code> already completed in Section 5):
+          </p>
+          <div class="data-table-wrap">
+            <table class="clean-tb">
+              <thead>
+                <tr>
+                  <th style="width:12%">ID</th>
+                  <th style="width:30%"><span data-zh>细粒度核心问题</span><span data-en>Fine-Grained Question</span></th>
+                  <th style="width:46%"><span data-zh>实验设计与观测指标</span><span data-en>Controlled Sweep &amp; Telemetry</span></th>
+                  <th style="width:12%"><span data-zh>状态</span><span data-en>Status</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hl-row">
+                  <td><code>W3-2</code></td>
+                  <td><strong data-zh>自验证器 Goodhart 拐点</strong><strong data-en>Self-Verifier Goodhart Bound</strong></td>
+                  <td><span data-zh><code>LeT-7B-T2I</code> <code>N=1..32</code>（零外置 RM）：测得 Spearman <code>ρ=+0.377</code>，<code>N=8–16</code> 胜率达峰 <b>72.9%</b>，<code>N=32</code> 回落至 <b>60.4%</b>。</span><span data-en><code>LeT-7B-T2I</code> <code>N=1..32</code> (zero RM): Spearman <code>ρ=+0.377</code>, peaks at <b>72.9%</b> (<code>N=8–16</code>), Goodharts to <b>60.4%</b> at <code>N=32</code>.</span></td>
+                  <td><b style="color:#1F9D55;" data-zh>已完成 ✓</b><b style="color:#1F9D55;" data-en>Done ✓</b></td>
+                </tr>
+                <tr>
+                  <td><code>W3-1</code></td>
+                  <td><strong data-zh>参数规模跨越点（0.16B→7B）</strong><strong data-en>Scale Crossover (0.16B→7B)</strong></td>
+                  <td><span data-zh>跨 <code>LeT-0.16B / 0.37B / 0.76B / 1.4B / 7B</code> 五档全量对比，定位潜空间 RL 反超 Token CoT 的确切规模门槛。</span><span data-en>Matched sweep across all 5 <code>LeT</code> sizes (<code>0.16B–7B</code>) to pinpoint where latent RL overtakes Token CoT.</span></td>
+                  <td><span data-zh>规划中</span><span data-en>Planned</span></td>
+                </tr>
+                <tr>
+                  <td><code>W3-3</code></td>
+                  <td><strong data-zh>Top-M × KL β 相图</strong><strong data-en>Top-M × KL β Phase Diagram</strong></td>
+                  <td><span data-zh>二维扫描 <code>M ∈ {4,16,32,128,Full}</code> 与 <code>β ∈ {0..1.0}</code>，画出坍缩、真因果、注意力槽与锁死四区的精确相界。</span><span data-en>2D sweep mapping exact phase boundaries between collapse, causal reasoning, attention sinks, and frozen priors.</span></td>
+                  <td><span data-zh>规划中</span><span data-en>Planned</span></td>
+                </tr>
+                <tr>
+                  <td><code>W3-4</code></td>
+                  <td><strong data-zh>破解 7B 先验悖论</strong><strong data-en>Solving 7B Prior Paradox</strong></td>
+                  <td><span data-zh>对比 <code>SFT 0/10/25/50 步</code> 与<strong>零初始化残差门</strong>（<code>h + α·z, α₀=0</code>），消除 7B 第 0 步冲击而不锁死隐空间。</span><span data-en>Compare SFT horizons vs. a zero-init residual gate (<code>h + α·z</code>) to eliminate 7B Step-0 shock without over-anchoring.</span></td>
+                  <td><span data-zh>规划中</span><span data-en>Planned</span></td>
+                </tr>
+                <tr>
+                  <td><code>W3-5</code></td>
+                  <td><strong data-zh>每 10 步协同与误差解剖</strong><strong data-en>10-Step Co-Adaptation Anatomy</strong></td>
+                  <td><span data-zh>密集记录 <code>kl_lat / kl_txt / eRank / 因果掉分</code> 演化与感知/推理错误混淆矩阵，定位双端协同“接通”的瞬间。</span><span data-en>Log fine-grained telemetry every 10 steps + perception vs. reasoning error taxonomy to catch the exact co-adaptation click.</span></td>
+                  <td><span data-zh>规划中</span><span data-en>Planned</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
-        <!-- Acknowledgements (Aligned with Post #01) -->
+        <!-- Acknowledgements (Aligned with Post #01, prominently crediting LeT) -->
         <section id="ack">
           <h2><span data-zh>开源致谢（Acknowledgements）</span><span data-en>Acknowledgements</span></h2>
           <p data-zh>
-            本篇实证建立在众多开源工作的基础之上，谨向 <code>Dyna</code>、<code>DreamerV3</code>、<code>TD-MPC2</code>、<code>DeepSeek-R1 / GRPO</code>、<code>DAPO</code>、<code>Coconut</code>、<code>CODI</code>、<code>DINOv3</code>、<code>Flow-GRPO</code>、<code>LeWM</code> 与 <code>LeWAM</code> 等研究与开源社区致谢。博客交互与排版延续第一篇的极简研究笔记风格。
+            本篇跨模态、通用问答、COCO 图像描述与 7B 文生图实验全部直接建立在 Sihan Xu 等开源的 <a href="https://sihanxu.me/large-embedding-transformer/" target="_blank" rel="noopener"><strong>LeT（Large Embedding Transformer）</strong></a>（<a href="https://github.com/SihanXU/let" target="_blank" rel="noopener">GitHub</a> · <a href="https://huggingface.co/collections/SixAILab/large-embedding-transformers" target="_blank" rel="noopener">HuggingFace 权重</a>）及其采用的 <code>RAEv2</code> 与 <code>DINOv3</code> 之上，谨致以特别感谢。同时致谢 <code>Dyna</code>、<code>DreamerV3</code>、<code>TD-MPC2</code>、<code>DeepSeek-R1 / GRPO</code>、<code>DAPO</code>、<code>Coconut</code>、<code>CODI</code>、<code>Flow-GRPO</code>、<code>LeWM</code> 与 <code>LeWAM</code> 等优秀开源研究。
           </p>
           <p data-en>
-            This empirical study builds directly on <code>Dyna</code>, <code>DreamerV3</code>, <code>TD-MPC2</code>, <code>DeepSeek-R1 / GRPO</code>, <code>DAPO</code>, <code>Coconut</code>, <code>CODI</code>, <code>DINOv3</code>, <code>Flow-GRPO</code>, <code>LeWM</code>, and <code>LeWAM</code>. Layout and interactive presentation follow the minimalist research essay style established in Post #01.
+            Special thanks to Sihan Xu et al. for open-sourcing <a href="https://sihanxu.me/large-embedding-transformer/" target="_blank" rel="noopener"><strong>LeT (Large Embedding Transformer)</strong></a> (<a href="https://github.com/SihanXU/let" target="_blank" rel="noopener">GitHub</a> · <a href="https://huggingface.co/collections/SixAILab/large-embedding-transformers" target="_blank" rel="noopener">Models</a>) along with <code>RAEv2</code> and <code>DINOv3</code>, which directly power all multimodal, QA, COCO, and 7B text-to-image experiments in this post. We also thank the authors of <code>Dyna</code>, <code>DreamerV3</code>, <code>TD-MPC2</code>, <code>DeepSeek-R1 / GRPO</code>, <code>DAPO</code>, <code>Coconut</code>, <code>CODI</code>, <code>Flow-GRPO</code>, <code>LeWM</code>, and <code>LeWAM</code>.
           </p>
         </section>
 
-        <!-- Citation -->
+        <!-- Citation (Including LeT Base Model Citation) -->
         <section id="cite">
-          <h2><span data-zh>引用格式</span><span data-en>Citation</span></h2>
+          <h2><span data-zh>引用格式与核心参考文献</span><span data-en>Citation &amp; Key Reference</span></h2>
           <div class="cite-wrap">
             <button type="button" class="copy-cite-btn" id="copyCiteBtn"><span data-zh>复制 BibTeX</span><span data-en>Copy BibTeX</span></button>
             <pre><code id="citeBlock">@misc{latentlab2026latentrl,
@@ -1791,6 +1881,15 @@
   year   = {2026},
   month  = {December},
   url    = {https://github.com/WayneJin0918/LatentLab}
+}
+
+@misc{xu2026let,
+  title        = {{An Exploration of Large Embedding Transformers}},
+  author       = {Xu, Sihan and others},
+  year         = {2026},
+  month        = dec,
+  howpublished = {\url{https://sihanxu.me/large-embedding-transformer/}},
+  note         = {Base unified embedding model (LeT-1.4B / LeT-7B / LeT-T2I)}
 }</code></pre>
           </div>
         </section>
@@ -2411,7 +2510,99 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
       }
 
       // ================================================================
-      // FIGURE 4: Unified Serial Depth K vs. Parallel Width N + Live Scrubbers
+      // FIGURE 3B: Fine-Grained Mechanistic Probes & Training Dynamics
+      // ================================================================
+      let fmMode = "trunc";
+      function renderFigMech() {
+        const wrap = document.getElementById("fm-svg-wrap"), leg = document.getElementById("fm-legend"), cap = document.getElementById("fm-cap");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        const W = 760, H = 276, padL = 52, padR = 195, padT = 24, padB = 38;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
+        const specs = {
+          trunc: {
+            title: t("Step-by-Step Truncation (K=0..8) & Rhythmic eRank Pulse", "逐步截断准确率（K=0..8）与脉冲式有效秩"),
+            leg: `<span class="li"><span class="sw" style="background:#1A73E8"></span>vMF Simplex (wsum 34→78%)</span><span class="li"><span class="sw" style="background:#1F9D55"></span>vMF Overall (33.5→44.0%)</span><span class="li"><span class="sw" style="background:#C96442"></span>Tangent (k=1 sat.)</span><span class="li"><span class="sw" style="background:#D93025"></span>Isotropic (Placebo, R²=0.96!)</span>`,
+            capZh: "Figure 3B (截断剖析). vMF 单纯形在视觉加权计数上随步数单调爬升（34.2%→78.3%），同时 eRank 呈现两轮「展开→压缩」脉冲（6.3→15.2→7.0→16.0→7.8）；而各向同性噪声全程水平（36.2%→36.0%），却仍能测出 0.962 的假线性探针 R²。",
+            capEn: "Figure 3B (Step Truncation). vMF simplex climbs smoothly on weighted counting (34.2%→78.3%) with a two-pass eRank pulse (6.3→15.2→7.0→16.0→7.8), while isotropic noise stays flat (36.2%→36.0%) despite a misleading R²=0.962 linear probe.",
+            xLabels: ["K=0", "K=1", "K=2", "K=4", "K=6", "K=8"],
+            xTitle: t("Truncated Latent Steps K (Same Trained Checkpoint)", "推理时截断的隐思考步数 K（同一训好模型）"),
+            yMin: 25, yMax: 85, yTicks: [30, 45, 60, 75], yFmt: v => v + "%",
+            series: [
+              { label: t("vMF (weighted sum: 78.3%)", "vMF 加权计数 (78.3%)"), col: "#1A73E8", w: 2.8, dash: "", pts: [[0,34.2],[0.2,55.8],[0.4,60.0],[0.6,60.8],[0.8,75.0],[1.0,78.3]] },
+              { label: t("vMF (all 4 tasks: 44.0%)", "vMF 四任务均分 (44.0%)"), col: "#1F9D55", w: 2.5, dash: "", pts: [[0,33.5],[0.2,39.6],[0.4,40.4],[0.6,40.6],[0.8,44.0],[1.0,44.0]] },
+              { label: t("Tangent (saturates k=1)", "切空间高斯 (k=1 即饱和)"), col: "#C96442", w: 2.1, dash: "5,4", pts: [[0,31.9],[0.2,41.2],[0.4,41.2],[0.6,40.6],[0.8,40.4],[1.0,40.0]] },
+              { label: t("Isotropic (flat placebo)", "高斯噪声 (水平假思考)"), col: "#D93025", w: 2.1, dash: "3,3", pts: [[0,36.2],[0.2,35.2],[0.4,35.6],[0.6,35.2],[0.8,34.8],[1.0,36.0]] }
+            ]
+          },
+          train: {
+            title: t("200-Step Training Dynamics: Mode Collapse vs. Entropy Preservation", "200 步训练动态：无 KL 坍缩、Direct 坍缩与潜空间保熵"),
+            leg: `<span class="li"><span class="sw" style="background:#1F9D55"></span>G1 Latent RL Pass@8 (76.8%)</span><span class="li"><span class="sw" style="background:#1A73E8"></span>vMF Simplex Pass@8 (70.6%)</span><span class="li"><span class="sw" style="background:#C96442"></span>G1 Direct K=0 Pass@8 (38.7%)</span><span class="li"><span class="sw" style="background:#D93025"></span>No-KL Pass@8 (29.4%)</span>`,
+            capZh: "Figure 3B (训练动态). 两条坍缩曲线极其醒目：去掉 KL 后 Pass@8 在 80 步内直接腰斩（75.2%→27.9%）；通用问答 G1 上 Direct K=0 在第 120 步完全坍缩到贪心解（88.7%→38.7%），而潜空间 RL 稳住了 76.8% 的探索熵并反超 OOD。",
+            capEn: "Figure 3B (Training Dynamics). Without KL, Pass@8 collapses within 80 steps (75.2%→27.9%); on G1 QA, Direct K=0 collapses completely to greedy by step 120 (88.7%→38.7%), whereas latent RL preserves 76.8% Pass@8.",
+            xLabels: ["0", "40", "80", "120", "160", "200"],
+            xTitle: t("RL Training Steps (Pass@8 Exploration Ceiling)", "RL 训练步数（Pass@8 探索多样性上限）"),
+            yMin: 20, yMax: 95, yTicks: [25, 50, 75, 90], yFmt: v => v + "%",
+            series: [
+              { label: t("G1 Latent RL (76.8%)", "G1 潜空间保熵 (76.8%)"), col: "#1F9D55", w: 2.7, dash: "", pts: [[0,89.8],[0.2,70.7],[0.4,67.5],[0.6,73.5],[0.8,77.5],[1.0,76.8]] },
+              { label: t("2D vMF Simplex (70.6%)", "2D vMF 单纯形 (70.6%)"), col: "#1A73E8", w: 2.5, dash: "", pts: [[0,76.5],[0.2,72.5],[0.4,65.6],[0.6,64.6],[0.8,66.9],[1.0,70.6]] },
+              { label: t("G1 Direct K=0 (38.7% collapse)", "G1 Direct K=0 (坍缩 38.7%)"), col: "#C96442", w: 2.3, dash: "5,4", pts: [[0,88.7],[0.2,63.2],[0.4,55.3],[0.6,38.7],[0.8,38.7],[1.0,38.7]] },
+              { label: t("2D No-KL (29.4% collapse)", "2D 去 KL (80 步坍缩 29.4%)"), col: "#D93025", w: 2.4, dash: "", pts: [[0,75.2],[0.2,49.2],[0.4,27.9],[0.6,29.2],[0.8,30.2],[1.0,29.4]] }
+            ]
+          },
+          prior: {
+            title: t("Pretraining-Prior Paradox: Zero-SFT vs. SFT Warmup (1.4B & 7B COCO)", "预训练先验悖论：Zero-SFT 突破 vs. SFT 锁死（1.4B 与 7B COCO）"),
+            leg: `<span class="li"><span class="sw" style="background:#1A73E8"></span>LeT-1.4B Zero-SFT (77.5→101.1)</span><span class="li"><span class="sw" style="background:#C96442"></span>LeT-1.4B +50 SFT (94.7→96.2 locked)</span><span class="li"><span class="sw" style="background:#1F9D55"></span>LeT-7B Zero-SFT (51.7→90.9, +39.2)</span>`,
+            capZh: "Figure 3B (先验悖论). 在原生 COCO 任务上，50 步 SFT 热身虽起点高（94.7）却锁死了隐状态（96.2）；Zero-SFT 反超到 101.1。放大到 LeT-7B 后，更尖锐的先验导致第 0 步冲击更深（51.7），160 步内狂拉 +39.2 分仍未见顶。",
+            capEn: "Figure 3B (Prior Paradox). On native COCO, 50-step SFT starts at 94.7 yet locks at 96.2, while Zero-SFT climbs to 101.1. LeT-7B's sharper prior suffers deeper Step-0 shock (51.7) and surges +39.2 without plateauing.",
+            xLabels: ["0", "40", "80", "120", "160"],
+            xTitle: t("COCO RL Training Steps (Test CIDEr, n=400)", "COCO RL 训练步数（Test CIDEr，n=400）"),
+            yMin: 45, yMax: 108, yTicks: [50, 70, 90, 105], yFmt: v => String(v),
+            series: [
+              { label: t("1.4B Zero-SFT (101.1, +23.6)", "1.4B Zero-SFT (101.1, +23.6)"), col: "#1A73E8", w: 2.8, dash: "", pts: [[0,77.5],[0.25,96.9],[0.5,97.0],[0.75,99.8],[1.0,101.1]] },
+              { label: t("1.4B +50 SFT (96.2 locked)", "1.4B +50步 SFT (锁死 96.2)"), col: "#C96442", w: 2.2, dash: "5,4", pts: [[0,94.7],[0.25,96.5],[0.5,95.1],[0.75,97.6],[1.0,96.2]] },
+              { label: t("7B Zero-SFT (90.9, +39.2)", "7B Zero-SFT (90.9, +39.2)"), col: "#1F9D55", w: 2.6, dash: "", pts: [[0,51.7],[0.25,68.0],[0.5,83.2],[0.75,86.9],[1.0,90.9]] }
+            ]
+          }
+        };
+        const sp = specs[fmMode];
+        document.getElementById("fm-title").textContent = sp.title;
+        leg.innerHTML = sp.leg;
+        cap.textContent = isZh() ? sp.capZh : sp.capEn;
+        const sx = u => padL + u * pw, sy = v => padT + ph * (1 - (v - sp.yMin) / (sp.yMax - sp.yMin));
+        sp.yTicks.forEach(yv => {
+          const y = sy(yv);
+          svgEl("line", { x1: padL, y1: y, x2: padL + pw, y2: y, stroke: "#ECEFF1" }, svg);
+          svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", "font-size": 10.6, fill: "#80868B", class: "svg-mono", text: sp.yFmt(yv) }, svg);
+        });
+        sp.xLabels.forEach((xl, idx) => {
+          const x = sx(idx / (sp.xLabels.length - 1));
+          svgEl("text", { x, y: padT + ph + 17, "text-anchor": "middle", "font-size": 10.6, fill: "#5F6368", class: "svg-mono", text: xl }, svg);
+        });
+        svgEl("line", { x1: padL, y1: padT + ph + 0.5, x2: padL + pw, y2: padT + ph + 0.5, stroke: "#DADCE0" }, svg);
+        svgEl("text", { x: padL + pw / 2, y: H - 4, "text-anchor": "middle", "font-size": 11.2, fill: "#5F6368", text: sp.xTitle }, svg);
+        const endYs = sp.series.map(s => sy(s.pts[s.pts.length - 1][1]));
+        const order = endYs.map((y, i) => [y, i]).sort((a, b) => a[0] - b[0]);
+        const placed = new Array(sp.series.length);
+        let prevY = -999;
+        order.forEach(([y, i]) => { const ny = Math.max(y, prevY + 20); placed[i] = ny; prevY = ny; });
+        sp.series.forEach((s, i) => {
+          const d = s.pts.map((p, k) => `${k === 0 ? "M" : "L"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+          const attrs = { d, fill: "none", stroke: s.col, "stroke-width": s.w, "stroke-linecap": "round", "stroke-linejoin": "round" };
+          if (s.dash) attrs["stroke-dasharray"] = s.dash;
+          svgEl("path", attrs, svg);
+          s.pts.forEach((p, k) => {
+            const g = svgEl("g", {}, svg);
+            svgEl("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 3.6, fill: s.col, stroke: "#FFFFFF", "stroke-width": 1.4 }, g);
+            bindTip(g, () => `<b>${s.label}</b><br>${sp.xLabels[k]}: <b>${p[1].toFixed(1)}</b>`);
+          });
+          svgEl("text", { x: padL + pw + 10, y: placed[i] + 4, "font-size": 11.2, "font-weight": 600, fill: s.col, text: s.label }, svg);
+        });
+      }
+
+      // ================================================================
+      // FIGURE 4: Unified Serial Depth K vs. Parallel Width N (1.4B & 7B N=1..32!)
       // ================================================================
       let f4Mode = "both", skIdx = 2, snIdx = 3;
       const SK_DATA = [
@@ -2422,18 +2613,19 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
         { k: 12, cider: 98.2,  zero: 96.1, chair: 9.2, zh: "过深漂移：CIDEr 跌回 98.2，幻觉率升至 9.2%。", en: "Over-deep drift: drops to 98.2 as CHAIRs hits 9.2%." }
       ];
       const SN_DATA = [
-        { n: 1,  comp: 26.05, coco: 26.05, or: 26.05, zh: "单次采样基线（Comp CLIP 26.05）。", en: "Single-sample baseline (Comp CLIP 26.05)." },
-        { n: 2,  comp: 26.84, coco: 26.28, or: 27.46, zh: "2 路并行立刻提升组合 CLIP +0.79（26.84）。", en: "2 candidates lift Comp CLIP +0.79 (26.84)." },
-        { n: 4,  comp: 27.49, coco: 26.81, or: 28.79, zh: "4 路并行平稳上涨，零外置 RM（27.49）。", en: "Steady climb at N=4, zero external RM (27.49)." },
-        { n: 8,  comp: 27.74, coco: 26.93, or: 30.21, zh: "<b>N=8：</b>组合胜率从 56.2% 跃升至 72.9%（27.74）。", en: "<b>N=8:</b> Comp win-rate jumps 56.2% → 72.9% (27.74)." },
-        { n: 16, comp: 28.44, coco: 27.05, or: 31.15, zh: "<b>N=16：</b>吃掉 Oracle 上界 94%（28.44），仍未饱和！", en: "<b>N=16:</b> Captures 94% of Oracle bound (28.44), still climbing!" }
+        { n: 1,  c7: 27.41, w7: 54.2, or7: 27.41, c1: 26.05, zh: "7B 单次采样基线（CLIP 27.41，胜率 54.2%）。", en: "7B single-sample baseline (CLIP 27.41, 54.2% win)." },
+        { n: 2,  c7: 28.57, w7: 56.2, or7: 29.43, c1: 26.84, zh: "2 路并行即拉升 7B CLIP +1.16（28.57，胜率 56.2%）。", en: "N=2 already lifts 7B CLIP +1.16 (28.57, 56.2% win)." },
+        { n: 4,  c7: 28.51, w7: 64.6, or7: 30.72, c1: 27.49, zh: "4 路并行胜率跳至 64.6%（超过 CLIP-Oracle 62.5%）。", en: "N=4 jumps win-rate to 64.6% (above CLIP-Oracle 62.5%)." },
+        { n: 8,  c7: 28.79, w7: 72.9, or7: 31.95, c1: 27.74, zh: "<b>N=8 甜蜜点：</b>7B 组合胜率跃升至 <b>72.9%</b>（零外置 RM）。", en: "<b>N=8 sweet spot:</b> 7B win-rate hits <b>72.9%</b> (zero external RM)." },
+        { n: 16, c7: 29.58, w7: 72.9, or7: 32.68, c1: 28.44, zh: "<b>N=16：</b>CLIP 升至 29.58，稳守 72.9% 最高胜率。", en: "<b>N=16:</b> CLIP reaches 29.58 while holding peak 72.9% win-rate." },
+        { n: 32, c7: 29.65, w7: 60.4, or7: 33.38, c1: null,  zh: "<b style='color:#C96442;'>N=32 Goodhart 拐点：</b>CLIP 停滞（29.65），胜率反掉回 <b>60.4%</b>！", en: "<b style='color:#C96442;'>N=32 Goodhart inflection:</b> CLIP stalls (29.65) while win-rate drops to <b>60.4%</b>!" }
       ];
       function renderFig4() {
         const wrap = document.getElementById("f4-svg-wrap"), tbWrap = document.getElementById("f4-table-wrap");
         wrap.innerHTML = "";
-        document.getElementById("f4-title").textContent = t("Scaling Latent Compute: Serial Depth vs. Parallel Search", "潜空间算力扩展：串行深度 vs. 并行搜索");
+        document.getElementById("f4-title").textContent = t("Scaling Latent Compute: Serial Depth vs. Parallel Search (1.4B & 7B)", "潜空间算力扩展：串行深度 vs. 并行搜索（1.4B 与 7B）");
         const Ks = SK_DATA.map(d => d.k), cF = SK_DATA.map(d => d.cider), cZ = SK_DATA.map(d => d.zero);
-        const Ns = SN_DATA.map(d => d.n), cOr = SN_DATA.map(d => d.or), cSc = SN_DATA.map(d => d.comp), kSc = SN_DATA.map(d => d.coco);
+        const Ns = SN_DATA.map(d => d.n), cOr = SN_DATA.map(d => d.or7), c7 = SN_DATA.map(d => d.c7), c1 = SN_DATA.slice(0, 5).map(d => d.c1);
         const W = 760, H = 278, TOP = 42, BASE = 220, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, wrap);
 
         function drawSerial(x0, x1) {
@@ -2444,7 +2636,6 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
           svgEl("polygon", { points: `${pT} ${pB}`, fill: "#1A73E8", opacity: 0.10 }, svg);
           svgEl("path", { d: Ks.slice(1).map((k, i) => `${i === 0 ? "M" : "L"}${xf(k).toFixed(1)},${yf(cZ[i + 1]).toFixed(1)}`).join(" "), fill: "none", stroke: "#80868B", "stroke-width": 1.8, "stroke-dasharray": "5 4" }, svg);
           svgEl("path", { d: Ks.map((k, i) => `${i === 0 ? "M" : "L"}${xf(k).toFixed(1)},${yf(cF[i]).toFixed(1)}`).join(" "), fill: "none", stroke: "#1A73E8", "stroke-width": 2.6, "stroke-linecap": "round" }, svg);
-          // Active vertical guide for scrubber
           const ax = xf(Ks[skIdx]);
           svgEl("line", { x1: ax, y1: TOP, x2: ax, y2: BASE, stroke: "#1A73E8", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.45 }, svg);
           Ks.forEach((k, i) => {
@@ -2460,28 +2651,28 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
           svgEl("line", { x1: x0, y1: BASE + 0.5, x2: x1, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
         }
         function drawParallel(x0, x1) {
-          const xf = (n) => x0 + (x1 - x0) * (Math.log2(n) / 4), yf = (v) => BASE - (BASE - TOP) * ((v - 25) / 7);
-          svgEl("text", { x: x0 - 34, y: 15, "font-size": 13.2, "font-weight": 700, fill: "#202124", text: t("Parallel search N (T2I CLIPScore)", "并行搜索 N（文生图 CLIPScore）") }, svg);
-          [25, 27, 29, 31].forEach(tk => { svgEl("line", { x1: x0, y1: yf(tk), x2: x1, y2: yf(tk), stroke: "#ECEFF1" }, svg); svgEl("text", { x: x0 - 8, y: yf(tk) + 4, "text-anchor": "end", "font-size": 10.4, fill: "#80868B", class: "svg-mono", text: String(tk) }, svg); });
-          const ln = (ys, col, w, dash) => { const a = { d: Ns.map((n, i) => `${i === 0 ? "M" : "L"}${xf(n).toFixed(1)},${yf(ys[i]).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": w, "stroke-linecap": "round" }; if (dash) a["stroke-dasharray"] = dash; svgEl("path", a, svg); };
-          ln(cOr, "#9AA0A6", 1.7, "3 4"); ln(cSc, "#1F9D55", 2.6, ""); ln(kSc, "#1A73E8", 2.4, "");
+          const xf = (n) => x0 + (x1 - x0) * (Math.log2(n) / 5), yf = (v) => BASE - (BASE - TOP) * ((v - 25.5) / 8.5);
+          svgEl("text", { x: x0 - 34, y: 15, "font-size": 13.2, "font-weight": 700, fill: "#202124", text: t("Parallel search N (LeT-7B & 1.4B CLIP)", "并行搜索 N（LeT-7B 与 1.4B CLIP）") }, svg);
+          [26, 28, 30, 32, 34].forEach(tk => { svgEl("line", { x1: x0, y1: yf(tk), x2: x1, y2: yf(tk), stroke: "#ECEFF1" }, svg); svgEl("text", { x: x0 - 8, y: yf(tk) + 4, "text-anchor": "end", "font-size": 10.4, fill: "#80868B", class: "svg-mono", text: String(tk) }, svg); });
+          const ln = (xs, ys, col, w, dash) => { const a = { d: xs.map((n, i) => `${i === 0 ? "M" : "L"}${xf(n).toFixed(1)},${yf(ys[i]).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": w, "stroke-linecap": "round" }; if (dash) a["stroke-dasharray"] = dash; svgEl("path", a, svg); };
+          ln(Ns, cOr, "#9AA0A6", 1.6, "3 4"); ln(Ns, c7, "#1F9D55", 2.6, ""); ln(Ns.slice(0, 5), c1, "#1A73E8", 2.1, "5 3");
           const ax = xf(Ns[snIdx]);
-          svgEl("line", { x1: ax, y1: TOP, x2: ax, y2: BASE, stroke: "#1F9D55", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.45 }, svg);
+          svgEl("line", { x1: ax, y1: TOP, x2: ax, y2: BASE, stroke: snIdx === 5 ? "#C96442" : "#1F9D55", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.45 }, svg);
           Ns.forEach((n, i) => {
-            const px = xf(n), isSel = i === snIdx, g = svgEl("g", {}, svg);
-            if (isSel) svgEl("circle", { cx: px, cy: yf(cSc[i]), r: 12, fill: "#1F9D55", opacity: 0.18 }, g);
-            svgEl("circle", { cx: px, cy: yf(cSc[i]), r: isSel ? 6 : 4.2, fill: "#1F9D55", stroke: "#FFFFFF", "stroke-width": 1.8 }, g);
-            svgEl("rect", { x: px - 3.5, y: yf(kSc[i]) - 3.5, width: 7, height: 7, rx: 1.5, fill: "#1A73E8", stroke: "#FFFFFF", "stroke-width": 1.5 }, g);
-            if (isSel || n === 1 || n === 16) {
-              const anc = n === 1 ? "start" : (n === 16 ? "end" : "middle");
-              svgEl("text", { x: px, y: yf(cSc[i]) - 11, "text-anchor": anc, "font-size": isSel ? 10.8 : 9.6, "font-weight": 700, fill: "#1F9D55", class: "svg-mono svg-halo", text: cSc[i].toFixed(2) }, g);
-              if (n > 1 && isSel) svgEl("text", { x: px, y: yf(kSc[i]) + 16, "text-anchor": anc, "font-size": 9.8, "font-weight": 700, fill: "#1A73E8", class: "svg-mono svg-halo", text: kSc[i].toFixed(2) }, g);
+            const px = xf(n), isSel = i === snIdx, isGh = n === 32, g = svgEl("g", {}, svg);
+            const ptCol = isGh ? "#C96442" : "#1F9D55";
+            if (isSel) svgEl("circle", { cx: px, cy: yf(c7[i]), r: 12, fill: ptCol, opacity: 0.18 }, g);
+            svgEl("circle", { cx: px, cy: yf(c7[i]), r: isSel ? 6 : 4.2, fill: ptCol, stroke: "#FFFFFF", "stroke-width": 1.8 }, g);
+            if (i < 5) svgEl("rect", { x: px - 3.3, y: yf(c1[i]) - 3.3, width: 6.6, height: 6.6, rx: 1.5, fill: "#1A73E8", stroke: "#FFFFFF", "stroke-width": 1.4 }, g);
+            if (isSel || n === 1 || n === 32) {
+              const anc = n === 1 ? "start" : (n === 32 ? "end" : "middle");
+              svgEl("text", { x: px, y: yf(c7[i]) - 11, "text-anchor": anc, "font-size": isSel ? 10.6 : 9.6, "font-weight": 700, fill: ptCol, class: "svg-mono svg-halo", text: isGh ? `${c7[i].toFixed(2)} (60.4%)` : `${c7[i].toFixed(2)}` }, g);
             }
-            if (n === 16) svgEl("text", { x: px, y: yf(cOr[i]) - 9, "text-anchor": "end", "font-size": 9.6, fill: "#5F6368", class: "svg-mono", text: "Oracle " + cOr[i].toFixed(2) }, g);
-            svgEl("text", { x: px, y: BASE + 18, "text-anchor": "middle", "font-size": 10.6, "font-weight": isSel ? 800 : 500, fill: isSel ? "#1F9D55" : "#202124", class: "svg-mono", text: "N=" + n }, g);
-            bindTip(g, () => `<b>N=${n}</b><br>Comp CLIP: <b>${cSc[i].toFixed(2)}</b><br>COCO CLIP: <b>${kSc[i].toFixed(2)}</b> · Oracle: <b>${cOr[i].toFixed(2)}</b>`);
+            if (n === 32) svgEl("text", { x: px, y: yf(cOr[i]) - 8, "text-anchor": "end", "font-size": 9.4, fill: "#5F6368", class: "svg-mono", text: "Oracle " + cOr[i].toFixed(2) }, g);
+            svgEl("text", { x: px, y: BASE + 18, "text-anchor": "middle", "font-size": 10.4, "font-weight": isSel ? 800 : 500, fill: isSel ? ptCol : "#202124", class: "svg-mono", text: "N=" + n }, g);
+            bindTip(g, () => `<b>N=${n}</b><br>LeT-7B CLIP: <b>${c7[i].toFixed(2)}</b> · Win: <b>${SN_DATA[i].w7}%</b>${i < 5 ? `<br>LeT-1.4B CLIP: <b>${c1[i].toFixed(2)}</b>` : "<br>Self-verifier Goodhart drop!"}`);
           });
-          svgEl("text", { x: (x0 + x1) / 2, y: BASE + 38, "text-anchor": "middle", "font-size": 11, fill: "#5F6368", text: t("Parallel candidates (no external RM)", "并行候选数（无需外置奖励模型）") }, svg);
+          svgEl("text", { x: (x0 + x1) / 2, y: BASE + 38, "text-anchor": "middle", "font-size": 11, fill: "#5F6368", text: t("Parallel candidates (peaks N=8–16, Goodharts N=32)", "并行候选数（N=8–16 最佳，N=32 出现 Goodhart）") }, svg);
           svgEl("line", { x1: x0, y1: BASE + 0.5, x2: x1, y2: BASE + 0.5, stroke: "#DADCE0" }, svg);
         }
         if (f4Mode === "both") { drawSerial(46, 356); drawParallel(434, 746); }
@@ -2492,10 +2683,12 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
         document.getElementById("sk-pill").textContent = `K = ${sk.k}`;
         document.getElementById("sk-meta").innerHTML = isZh() ? sk.zh : sk.en;
         document.getElementById("sn-pill").textContent = `N = ${sn.n}`;
+        document.getElementById("sn-pill").style.background = sn.n === 32 ? "#FCE8E6" : "#E6F4EA";
+        document.getElementById("sn-pill").style.color = sn.n === 32 ? "#C5221F" : "#137333";
         document.getElementById("sn-meta").innerHTML = isZh() ? sn.zh : sn.en;
 
-        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Serial K</th><th class="num">COCO CIDEr</th><th class="num">Zero Baseline</th><th>Parallel N</th><th class="num">Comp CLIP</th><th class="num">COCO CLIP</th></tr></thead><tbody>
-          ${Ks.map((k, i) => `<tr${k === 4 || Ns[i] === 16 ? ' class="hl-row"' : ""}><td><b>K=${k}</b></td><td class="num"><b>${cF[i].toFixed(1)}</b></td><td class="num">${cZ[i].toFixed(1)}</td><td><b>N=${Ns[i]}</b></td><td class="num"><b>${cSc[i].toFixed(2)}</b></td><td class="num">${kSc[i].toFixed(2)}</td></tr>`).join("")}
+        tbWrap.innerHTML = `<table class="clean-tb"><thead><tr><th>Parallel N</th><th class="num">LeT-7B CLIP</th><th class="num">7B Comp Win</th><th class="num">LeT-1.4B CLIP</th><th class="num">7B Oracle CLIP</th></tr></thead><tbody>
+          ${SN_DATA.map(d => `<tr${d.n === 8 || d.n === 16 ? ' class="hl-row"' : ""}><td><b>N=${d.n}</b></td><td class="num"><b>${d.c7.toFixed(2)}</b></td><td class="num"><b>${d.w7.toFixed(1)}%</b></td><td class="num">${d.c1 ? d.c1.toFixed(2) : "—"}</td><td class="num">${d.or7.toFixed(2)}</td></tr>`).join("")}
         </tbody></table>`;
       }
       document.getElementById("sk-range").addEventListener("input", (ev) => { skIdx = parseInt(ev.target.value, 10); renderFig4(); });
@@ -2669,7 +2862,7 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
         });
       }
       function renderAll() {
-        renderFig1(); renderFig2(); renderFig3(); renderFig4(); renderFig5(); renderFig6();
+        renderFig1(); renderFig2(); renderFig3(); renderFigMech(); renderFig4(); renderFig5(); renderFig6();
         updateManifoldMeta(); updatePicker(); renderAppendix(); syncTableToggleLabels();
       }
       function wireTabs(cid, attr, set, fn) {
@@ -2684,6 +2877,7 @@ python scripts/figures/render_rl_latent_space_figs.py</code></pre>
       wireTabs("f2-tabs", "mode", v => { f2Mode = v; }, renderFig2);
       wireTabs("f3-tabs", "reg",  v => { f3Reg = v; }, renderFig3);
       wireTabs("f3-int",  "pi",   v => { f3Int = parseInt(v, 10); }, renderFig3);
+      wireTabs("fm-tabs", "mode", v => { fmMode = v; }, renderFigMech);
       wireTabs("f4-tabs", "mode", v => { f4Mode = v; }, renderFig4);
       wireTabs("f6-tabs", "mode", v => { f6Mode = v; }, renderFig6);
 

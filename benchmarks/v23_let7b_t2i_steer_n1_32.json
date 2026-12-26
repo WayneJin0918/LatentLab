@@ -1,0 +1,56 @@
+{
+  "model": "LeT-7B-T2I",
+  "steps": 24,
+  "n_prompts": 48,
+  "elapsed_s": 350.3,
+  "curve": [
+    {
+      "N": 1,
+      "sc_clip": 27.41,
+      "sc_win_pct": 54.2,
+      "oracle_clip": 27.41,
+      "oracle_win_pct": 54.2,
+      "spearman_rho": 0.377
+    },
+    {
+      "N": 2,
+      "sc_clip": 28.57,
+      "sc_win_pct": 56.2,
+      "oracle_clip": 29.43,
+      "oracle_win_pct": 56.2,
+      "spearman_rho": 0.377
+    },
+    {
+      "N": 4,
+      "sc_clip": 28.51,
+      "sc_win_pct": 64.6,
+      "oracle_clip": 30.72,
+      "oracle_win_pct": 62.5,
+      "spearman_rho": 0.377
+    },
+    {
+      "N": 8,
+      "sc_clip": 28.79,
+      "sc_win_pct": 72.9,
+      "oracle_clip": 31.95,
+      "oracle_win_pct": 66.7,
+      "spearman_rho": 0.377
+    },
+    {
+      "N": 16,
+      "sc_clip": 29.58,
+      "sc_win_pct": 72.9,
+      "oracle_clip": 32.68,
+      "oracle_win_pct": 66.7,
+      "spearman_rho": 0.377
+    },
+    {
+      "N": 32,
+      "sc_clip": 29.65,
+      "sc_win_pct": 60.4,
+      "oracle_clip": 33.38,
+      "oracle_win_pct": 68.8,
+      "spearman_rho": 0.377
+    }
+  ]
+}

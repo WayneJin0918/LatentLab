@@ -1,19 +1,14 @@
 /**
  * LatentLab Research Blog Post Registry
  * -------------------------------------
- * How to publish a new blog post (e.g., Post #02 RL):
- *   1. Edit `posts/rl-blog-template.html` (or copy it to `posts/<your-slug>.html`).
- *   2. Update the entry below (or add a new object at the top of the array):
- *      - Set `status: "published"`
- *      - Set `href: "posts/<your-slug>.html"`
- *      - Fill in `dateZh`, `dateEn`, `readMin`, `titleZh`, `titleEn`, `summaryZh`, `summaryEn`, and optional `cover` / `kpis`.
- *   3. Refresh `index.html` — the homepage featured card, category filters, and post feed update automatically.
+ * The first entry with `featured: true` and `status: "published"` renders as
+ * the homepage hero featured post in `index.html`.
  */
 window.LATENTLAB_BLOG_CONFIG = {
   categories: [
     { id: "all", labelZh: "全部文章", labelEn: "All Posts" },
-    { id: "jepa", labelZh: "World Models & JEPA", labelEn: "World Models & JEPA" },
-    { id: "rl", labelZh: "Reinforcement Learning", labelEn: "Reinforcement Learning" }
+    { id: "rl", labelZh: "Reinforcement Learning", labelEn: "Reinforcement Learning" },
+    { id: "jepa", labelZh: "World Models & JEPA", labelEn: "World Models & JEPA" }
   ],
   /**
    * Legacy section anchors from the original single-page JEPA blog.
@@ -46,10 +41,57 @@ window.LATENTLAB_BLOG_CONFIG = {
 
 window.LATENTLAB_POSTS = [
   {
+    id: "explore-rl-in-latent-space",
+    number: "02",
+    status: "published",
+    featured: true,
+    href: "posts/explore-rl-in-latent-space.html",
+    dateZh: "2026 年 12 月 26 日",
+    dateEn: "Dec 26, 2026",
+    readMin: 12,
+    category: "rl",
+    categoryLabelZh: "Reinforcement Learning",
+    categoryLabelEn: "Reinforcement Learning",
+    tagsZh: ["Latent RL", "LeT", "机制探针", "并行搜索", "世界模型"],
+    tagsEn: ["Latent RL", "LeT", "Mechanistic Probe", "Latent Search", "World Models"],
+    titleZh: "Explore RL in Latent Space：在潜空间里做强化学习，到底卡在哪、又该怎么用",
+    titleEn: "Explore RL in Latent Space",
+    summaryZh:
+      "基于 LeT（Large Embedding Transformer）与 LatentLab，跨问答、视觉、COCO、7B 文生图、世界模型和 3D 机器人跑完 50+ 组实测：拆透流形内探索、两阶段脉冲秩与假思考排查、并行搜索在 N=32 的 Goodhart 拐点，以及下一步细粒度实验规划。",
+    summaryEn:
+      "Built on LeT (Large Embedding Transformer) and LatentLab across 50+ runs in QA, vision, COCO, 7B text-to-image, world models, and 3D robotics: unpacking on-manifold exploration, mechanistic probes, N=32 self-verifier Goodharting, and Wave 3 experiments.",
+    cover: {
+      type: "image",
+      src: "assets/rl_blog/cover_explore_rl.jpg",
+      badgeZh: "交互式长文 · 基于 LeT & LatentLab · 50+ 组跨模态实测",
+      badgeEn: "Interactive Essay · Built on LeT & LatentLab · 50+ Runs"
+    },
+    kpis: [
+      {
+        value: "101.3 CIDEr",
+        tone: "blue",
+        labelZh: "COCO 图像描述，4 步流形内隐思考（置零掉 3.8 分）",
+        labelEn: "COCO captioning with 4 latent steps (−3.8 when zeroed)"
+      },
+      {
+        value: "54.2% → 72.9%",
+        tone: "green",
+        labelZh: "LeT-7B-T2I 潜空间搜索（N=8–16，零外置奖励模型）",
+        labelEn: "LeT-7B-T2I latent search (N=8–16, zero external RM)"
+      },
+      {
+        value: "3.05× Faster",
+        tone: "terra",
+        labelZh: "7B 通用问答反超 24-token CoT（+3.2% OOD）",
+        labelEn: "7B QA beats 24-token CoT (+3.2% OOD)"
+      }
+    ]
+  },
+  {
     id: "why-jepa-what-jepa",
     number: "01",
     status: "published",
-    featured: true,
+    featured: false,
     href: "posts/why-jepa-what-jepa.html",
     dateZh: "2026 年 12 月 21 日",
     dateEn: "Dec 21, 2026",
@@ -90,53 +132,6 @@ window.LATENTLAB_POSTS = [
         tone: "terra",
         labelZh: "同等预算防坍缩消融 & Ctrl-Var 诊断",
         labelEn: "Matched-budget anti-collapse & Ctrl-Var"
-      }
-    ]
-  },
-  {
-    id: "explore-rl-in-latent-space",
-    number: "02",
-    status: "published",
-    featured: true,
-    href: "posts/explore-rl-in-latent-space.html",
-    dateZh: "2026 年 12 月 25 日",
-    dateEn: "Dec 25, 2026",
-    readMin: 10,
-    category: "rl",
-    categoryLabelZh: "Reinforcement Learning",
-    categoryLabelEn: "Reinforcement Learning",
-    tagsZh: ["Latent RL", "多模态推理", "因果检验", "并行搜索", "世界模型"],
-    tagsEn: ["Latent RL", "Multimodal", "Causal Check", "Latent Search", "World Models"],
-    titleZh: "Explore RL in Latent Space：在潜空间里做强化学习，到底卡在哪、又该怎么用",
-    titleEn: "Explore RL in Latent Space",
-    summaryZh:
-      "跨问答、视觉推理、COCO 看图、文生图、世界模型和 3D 机器人跑完 50 多组对照实验后，把「为什么去潜空间、直接跑为什么会崩、怎么验证模型没在装思考、算力到底该怎么扩」四个问题讲透。",
-    summaryEn:
-      "Across 50+ controlled runs in QA, vision, text-to-image, world models, and 3D robotics, we unpack why continuous latent RL silently breaks, how to catch fake thinking for free, and why parallel search beats serial depth.",
-    cover: {
-      type: "image",
-      src: "assets/rl_blog/fig_rl_04_serial_vs_parallel_scaling.png",
-      badgeZh: "交互式长文 · 50+ 组跨模态实测",
-      badgeEn: "Interactive Essay · 50+ Cross-Modal Runs"
-    },
-    kpis: [
-      {
-        value: "101.3 CIDEr",
-        tone: "blue",
-        labelZh: "COCO 图像描述，4 步流形内隐思考（置零掉 3.8 分）",
-        labelEn: "COCO captioning with 4 latent steps (−3.8 when zeroed)"
-      },
-      {
-        value: "56.2% → 72.9%",
-        tone: "green",
-        labelZh: "文生图潜空间搜索（N=8，无需外置奖励模型）",
-        labelEn: "Text-to-image latent search (N=8, no external RM)"
-      },
-      {
-        value: "3.05× Faster",
-        tone: "terra",
-        labelZh: "7B 通用问答反超 24-token CoT（+3.2% OOD）",
-        labelEn: "7B QA beats 24-token CoT (+3.2% OOD)"
       }
     ]
   }
