@@ -38,6 +38,7 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -191,7 +192,8 @@ class TDMPC2RoboV2(nn.Module):
 def run_env_server(task_key: str) -> None:
     binary_out = sys.stdout.buffer
     sys.stdout = sys.stderr
-    os.environ.setdefault("MUJOCO_GL", "egl")
+    if sys.platform != "win32":
+        os.environ.setdefault("MUJOCO_GL", "egl")
 
     from latentlab.envs.robo_jepa_suite import RoboV2JEPASimEnv
 
@@ -293,7 +295,7 @@ def run_env_server(task_key: str) -> None:
                     sub_l.append(sid)
                 cursor += t_len
 
-            out_npz = Path(f"/tmp/robo_v2_ds_{task_key}_{os.getpid()}.npz")
+            out_npz = Path(tempfile.gettempdir()) / f"robo_v2_ds_{task_key}_{os.getpid()}.npz"
             np.savez(
                 out_npz,
                 av=np.asarray(av_l, dtype=np.uint8),
@@ -344,7 +346,8 @@ def run_env_server(task_key: str) -> None:
 class RoboV2EnvClient:
     def __init__(self, mj_python: str, task_key: str) -> None:
         env = os.environ.copy()
-        env["MUJOCO_GL"] = "egl"
+        if sys.platform != "win32":
+            env["MUJOCO_GL"] = "egl"
         cmd = [mj_python, str(Path(__file__).resolve()), "--mode", "env-server", "--task", task_key]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
         assert self.proc.stdout is not None

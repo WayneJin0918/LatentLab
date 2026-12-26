@@ -8,12 +8,13 @@ from latentlab.models.anti_collapse_zoo import (
     ANTI_COLLAPSE_CREDITS_REGISTRY,
     AntiCollapseControlledJEPA,
     AntiCollapseZooConfig,
+    controllability_kalman_gramreg_loss,
     diagnose_latent_collapse,
 )
 
 
 def test_credits_registry_completeness() -> None:
-    assert len(ANTI_COLLAPSE_CREDITS_REGISTRY) == 15
+    assert len(ANTI_COLLAPSE_CREDITS_REGISTRY) == 16
     for key, meta in ANTI_COLLAPSE_CREDITS_REGISTRY.items():
         assert "family" in meta and "short_name" in meta and "repos" in meta
         if key != "unregularized":
@@ -120,3 +121,35 @@ def test_task_grounded_readout_and_hacali_weight_overrides() -> None:
     loss_tg, _ = m_sig_tg.compute_loss(xb, ab, rb, vb, xg)
     assert torch.isfinite(loss_tg)
     loss_tg.backward()
+
+
+def test_gramreg_kalman_quenches_uncontrollable_distractor_nullspace() -> None:
+    """Verify controllability_kalman_gramreg_loss maintains actuated variance while quenching distractor axes."""
+    torch.manual_seed(2026)
+    n, d_amb = 48, 16
+    s0 = torch.randn(n, 2)
+    act = torch.randn(n, 2)
+    s1 = 0.85 * s0 + 0.55 * act + 0.03 * torch.randn(n, 2)
+    bg0 = 3.0 * torch.randn(n, d_amb - 2)
+    bg1 = 0.96 * bg0 + 0.80 * torch.randn(n, d_amb - 2)
+
+    proj = torch.nn.Linear(d_amb, d_amb, bias=False)
+    torch.nn.init.eye_(proj.weight)
+    opt = torch.optim.AdamW(proj.parameters(), lr=4e-2)
+    x0 = torch.cat([s0, bg0], dim=-1)
+    x1 = torch.cat([s1, bg1], dim=-1)
+
+    for _ in range(45):
+        opt.zero_grad()
+        z0 = proj(x0)
+        z1 = proj(x1)
+        loss = controllability_kalman_gramreg_loss(z0, act, z1, nullspace_weight=0.80)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        zf = proj(x0)
+        ctrl_var = zf[:, :2].var(dim=0).mean().item()
+        null_var = zf[:, 2:].var(dim=0).mean().item()
+    assert ctrl_var > 0.45, f"Controllable axes collapsed: {ctrl_var}"
+    assert null_var < ctrl_var * 0.35, f"Uncontrollable distractor nullspace was not quenched: null={null_var}, ctrl={ctrl_var}"
