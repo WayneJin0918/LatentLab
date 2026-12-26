@@ -1,6 +1,6 @@
 # `LatentLab` 开放问题与社区共建路线图：围绕 `Why JEPA` 与 `What JEPA` 的下一步探索
 
-> 返回 **[中文首页](../README_ZH.md)** · **[预训练/RL/MoE 基建与扩展骨架 (`07_jepa_pretrain_rl_moe_infra_todo.py`)](../examples/07_jepa_pretrain_rl_moe_infra_todo.py)** · **[8 个单文件示例](../examples/README.md)** · **[初步实验结果手册](RESULTS.md)** · **[研究博客](../index.html)**
+> 返回 **[中文首页](../README_ZH.md)** · **[提交分数与复核规范 (`SUBMISSION_RULES.md`)](SUBMISSION_RULES.md)** · **[预训练/RL/MoE 基建与扩展骨架 (`07_jepa_pretrain_rl_moe_infra_todo.py`)](../examples/07_jepa_pretrain_rl_moe_infra_todo.py)** · **[8 个单文件示例](../examples/README.md)** · **[初步实验结果手册](RESULTS.md)** · **[研究博客](../index.html)**
 
 `LatentLab` 当前的实验**尚未进行大规模化预训练，仅在有限的固定中小预算下作为抛砖引玉**，围绕 **`Why JEPA`（潜空间多步规划的生态位与 VLM 互补性）** 和 **`What JEPA`（防坍缩、三阶段训练与并行推理机制）** 给出可复现的**初步实验线索（Preliminary Findings）**。我们将三层实验环境按**训练、测试与边界探索**的真实研发流程明确分工：
 
@@ -34,11 +34,15 @@
 
 为便于社区垂直领域世界模型低门槛上榜，`LatentBench` 现支持按 **`LatentBench-Robo`**、**`LatentBench-CUA`**、**`LatentBench-Gaming`** 独立提交与打分（调用 `register_domain_solver(name, domain, builder)`，查看 `latentbench --leaderboard --track robo|cua|gaming|all`）。
 
-### 已完成（`[x]`）：[`LatentBench-Robo`](../latentbench-robo/README_ZH.md) P0 社区世界模型首发（3 Seeds · `4× H200`）
-- [x] **`[ROBO-P0-1]` 社区开源版 `INTACT-Zero / Platonic-INTACT`** — [`latentlab/models/intact_zero.py`](../latentlab/models/intact_zero.py) · 致谢 [`vanwayplus/open_solved_jepa`](https://github.com/vanwayplus/open_solved_jepa)（非官方社区复现版）+ [`zju3dv/SADL`](https://github.com/zju3dv/SADL) & [`INTACT-JEPA`](https://github.com/zju3dv/INTACT-JEPA)（`1.31 ms/步`，`PandaLift-3D 11.9%`，零模板 `CLIP` 切空间 `5-way R@1 80.0%`）。
-- [x] **`[ROBO-P0-2]` `DINO-WM`（冻结 `facebook/dinov2-small`）** — [`gaoyuezhou/dino_wm`](https://github.com/gaoyuezhou/dino_wm)（`Overall 36.6`，刷新 `PandaWipe-3D 40.5%`、`PandaStack-3D 2.4%`、`PandaPickPlace-3D 9.5%`）。
-- [x] **`[ROBO-P0-3]` `V-JEPA 2-AC`（冻结 `facebook/vjepa2-vitg-fpc64-384`）** — [`latentlab/models/robo_community.py`](../latentlab/models/robo_community.py) · 致谢 [`facebookresearch/vjepa2`](https://github.com/facebookresearch/vjepa2) & [`facebookresearch/jepa-wms`](https://github.com/facebookresearch/jepa-wms)（OOD 3D 接地 `R² 17.2%`，`PandaLift-3D 7.1%`）。
-- [x] **`[ROBO-P0-4]` `LeWorldModel (LeWM · SIGReg)`** — [`lucas-maes/le-wm`](https://github.com/lucas-maes/le-wm)（无 EMA 双项端到端像素 JEPA 离线基线）。
+### 已完成（`[x]`）：[`LatentBench-Robo`](../latentbench-robo/README_ZH.md) Track 1 社区世界模型矩阵（`15` 模型 · 3 Seeds；*Track 2 反 BC 榜单制作中*）
+- [x] **`[ROBO-PR-4]` `WAE (World-Anchored Encoder · JEPA No Reg)`** — [`docs/robo/wae/README.md`](robo/wae/README.md) · [`run_wae_robo_v2.py`](../scripts/repro/run_wae_robo_v2.py) · 致谢 [@Zihan-Zoe](https://github.com/Zihan-Zoe)（[PR #4](https://github.com/WayneJin0918/LatentLab/pull/4)：纯从头零正则 `0-SIGReg / 0-EMA` + `8 KB` 无动作记忆，Track 1 **`79.5%` SR Acc（#1）**、`67.1%` OOD、`97.2%` Simple、`65.0%` Hard、`100%` 安全）。
+- [x] **`[ROBO-PR-2]` `JAM-Small`（`DINOv3-S + SigLIP + VISReg`）** — [`docs/robo/jam/README.md`](robo/jam/README.md) · 致谢 [@Mengmouxu](https://github.com/Mengmouxu)（[`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM)，[PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)：纯双摄 RGB+语言无本体，Track 1 **`68.6%` SR Acc**、`59.2%` OOD、`7D-SE3 97.2%`、`14D双臂 55.6%`）。
+- [x] **`[ROBO-PR-3]` `GramReg-WAM (1-Step PRAG-Reflow)` & `LeWM + GramReg *` + 防坍缩第 16 号算子 `gramreg_kalman`** — [`latentlab/models/robo_v2_multitask.py`](../latentlab/models/robo_v2_multitask.py) · 致谢 [@TPFLegionaire](https://github.com/TPFLegionaire)（[`TPFLegionaire/jepa-gramre`](https://github.com/TPFLegionaire/jepa-gramre)，[PR #3](https://github.com/WayneJin0918/LatentLab/pull/3)：`GramReg-WAM` 达 **`52.7%` SR Acc / `Hard 50.0%` @ `7.0 ms` (RTX 3090)**、`LeWM + GramReg *` 达 `37.6%` (`Hard 38.9%` #1 从头通才)，防坍缩干扰探针 `100.0% ± 0.0%`）。
+- [x] **`[ROBO-P0-0]` `LeWAM`（具身双向 `Flow-JEPA` + `Noise-Steer MPC`）** — 致谢 [`MinghaoFu/lewam`](https://github.com/MinghaoFu/lewam)（Track 1 `45.2%`、`因果门锁 83.3%` 全场第一）。
+- [x] **`[ROBO-P0-1]` 社区开源版 `INTACT-Zero / Platonic-INTACT`** — [`latentlab/models/intact_zero.py`](../latentlab/models/intact_zero.py) · 致谢 [`vanwayplus/open_solved_jepa`](https://github.com/vanwayplus/open_solved_jepa) + [`zju3dv/SADL`](https://github.com/zju3dv/SADL) & [`INTACT-JEPA`](https://github.com/zju3dv/INTACT-JEPA)。
+- [x] **`[ROBO-P0-2]` `DINO-WM`（冻结 `facebook/dinov2-small`）** — [`gaoyuezhou/dino_wm`](https://github.com/gaoyuezhou/dino_wm)（Track 1 `40.3%`、`Simple 67.2%`）。
+- [x] **`[ROBO-P0-3]` `V-JEPA 2-AC`（冻结 `facebook/vjepa2-vitg-fpc64-384`）** — [`latentlab/models/robo_community.py`](../latentlab/models/robo_community.py) · 致谢 [`facebookresearch/vjepa2`](https://github.com/facebookresearch/vjepa2) & [`facebookresearch/jepa-wms`](https://github.com/facebookresearch/jepa-wms)。
+- [x] **`[ROBO-P0-4]` `LeWorldModel (LeWM · SIGReg)`** — [`lucas-maes/le-wm`](https://github.com/lucas-maes/le-wm)（Track 1 `34.8% @ 2.00 ms / 500 Hz`）。
 - [x] **`[ROBO-P0-5]` `TD-MPC2`（`SimNorm` + Symlog Reward/Twin-Q + MPPI）** — [`latentlab/models/robo_community.py`](../latentlab/models/robo_community.py) · 致谢 [`nicklashansen/tdmpc2`](https://github.com/nicklashansen/tdmpc2)。
 
 ### 开放社区认领（`[ ]`）：`Robo P1`、`CUA P0/P1` 与 `Gaming P0/P1` 方案接入 TODO
@@ -102,12 +106,19 @@
 
 ---
 
-## 四、3 步接入贡献协议（PR Checklist）
+## 四、社区提交分数与复核规范（PR Checklist · 强制日志与细节 JSON）
+
+> [!IMPORTANT]
+> **强制复核规则（完整字段模板见 [`docs/SUBMISSION_RULES.md`](SUBMISSION_RULES.md)）：**
+> 社区成员通过 PR 或 Issue **自报分数**时，**必须**同步提交 **(1) 完整 3-Seed 运行日志（Logs）** 与 **(2) 逐任务/逐种子细节 JSON（Detailed JSON）**，方便维护者与社区独立复核（Verify）。仅给汇总数字、缺少日志或明细 JSON 的成绩暂不合入官方榜单。
 
 1. **一行命令查看当前三级任务表与开放 Hard 清单**：
    ```bash
    latentbench --tiers
    python examples/04_latentbench_leaderboard.py
    ```
-2. **注册并评测**：调用 `register_benchmark_task(name, pillar, factory, tier="tier3_sim_hard")` 或 `register_jepa_solver(name, builder)`，锁死与对应通过线一致的数据预算，汇报 **3 个独立随机种子（`42, 123, 2026`）** 在 `Sim-Simple` 与 `Sim-Hard` 上的五维得分（`Acc / Speed / Efficiency / Robust / Overall`）。
-3. **落盘原始 JSON 与 CI 自检**：将新实验结果存为 `benchmarks/` 下独立 `.json` 文件，运行 `ruff check` 与 `pytest -v tests/` 全绿即可提交 PR！
+2. **锁定预算并跑满 3 Seeds**：调用 `register_benchmark_task` / `register_domain_solver` 或提供独立复现脚本（支持 `--quick` 与全量 3-Seed），锁死与对应通过线一致的数据采集种子（`seed=42`）与更新预算，汇报 **3 个独立随机种子（`42, 123, 2026`）** 的均值、标准差与逐种子明细，并如实披露模型来源（`From-Scratch` / `Pretrained`）与 4-Lock 细节。
+3. **提交完整运行日志（Logs）+ 逐任务/逐种子细节 JSON + CI 自检**：
+   - **运行日志**：附带完整训练与评测 stdout/stderr 日志（`≤ 1 MB` 可放 `docs/<track>/<method>/logs/`，更大日志直接作为 PR 附件/链接），包含执行命令、git commit SHA、GPU 型号、总耗时及 `CollapseGuard` 输出；
+   - **细节 JSON**：在 `benchmarks/` 下新增独立版本化 `.json` 文件（**禁止覆盖历史 JSON**），必须包含 `provenance`、`protocol_disclosures`、`hardware`、`seeds`、逐任务 `sr_per_seed` / `ood_or_unseen_sr` / `safety_compliance` / `step_latency_ms` / `collapse_guard`；
+   - **CI 自检**：运行 `ruff check latentlab/ latentbench/ examples/ tests/ scripts/` 与 `pytest -v tests/` 全绿即可提交 PR（无需手动修改主 `README` 或覆盖图 7，维护者复核日志与 JSON 后统一更新榜单）。

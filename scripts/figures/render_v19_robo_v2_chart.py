@@ -22,6 +22,8 @@ ASSETS = ROOT / "assets"
 FONTS = ASSETS / "fonts"
 BENCH_JSON = ROOT / "benchmarks" / "v20_robo_v2_with_lewam_sft.json"
 JAM_JSON = ROOT / "benchmarks" / "v21_robo_v2_jam_small_sft.json"
+GRAMREG_JSON = ROOT / "benchmarks" / "v21_robo_v2_with_jepa_gramreg.json"
+WAE_JSON = ROOT / "benchmarks" / "v22_robo_v2_wae_no_reg_sft.json"
 FALLBACK_JSON = ROOT / "benchmarks" / "v19_robo_v2_jepa_suite.json"
 OUT_PNG = ASSETS / "fig_7_latentbench_robo_v2.png"
 
@@ -153,14 +155,24 @@ def _role_style(scope: str, key: str) -> Tuple[str, str, str, str]:
         return ("#5F6368", "#3C4043", "#ECEFF1", "Baseline")
     if scope == "generalist_pretrained" or key == "dino_wm_v2":
         return ("#1F9D55", "#137333", "#E6F4EA", "Generalist *")
-    if scope == "generalist" or key in ("lewm_sigreg_sft", "latentlab_gru_jepa", "tdmpc2_v2"):
+    if scope == "generalist" or key in (
+        "lewm_sigreg_sft",
+        "gramreg_lewm_sft",
+        "latentlab_gru_jepa",
+        "tdmpc2_v2",
+    ):
         return ("#1A73E8", "#1967D2", "#E8F0FE", "Generalist *")
     return ("#C96442", "#B45309", "#FEF2EE", "Specialist")
 
 
 def _short_name(key: str, fallback: str) -> str:
     names = {
-        "jam_small_sft": "JAM-Small (DINOv3-S + SigLIP)",
+        "wae_flow_steer": "WAE (Flow-Steer · No Reg) [PR #4]",
+        "wae_1shot": "WAE (1-Shot · No Reg) [PR #4]",
+        "jam_small_sft": "JAM-Small (DINOv3-S+SigLIP) [PR #2]",
+        "gramreg_wam_flow_sft": "GramReg-WAM (PRAG-Reflow) [PR #3]",
+        "gramreg_wam_steer_sft": "GramReg-WAM (+PRAG-Steer) [PR #3]",
+        "gramreg_lewm_sft": "LeWM + GramReg * [PR #3]",
         "flow_diffusion_v2": "Flow-Diffusion (8-Step)",
         "dino_wm_v2": "DINO-WM * (Frozen DINOv2)",
         "lewam_flow_sft": "LeWAM (Flow-JEPA)",
@@ -176,15 +188,14 @@ def _short_name(key: str, fallback: str) -> str:
 
 def _mini_name(key: str) -> str:
     names = {
-        "jam_small_sft": "JAM-Small",
+        "wae_flow_steer": "WAE (PR #4)",
+        "jam_small_sft": "JAM-Small (PR #2)",
+        "gramreg_wam_flow_sft": "GramReg-WAM (#3)",
+        "lewam_steer_mpc_sft": "LeWAM (MPC)",
         "flow_diffusion_v2": "Flow-Diffusion",
         "dino_wm_v2": "DINO-WM *",
-        "lewam_flow_sft": "LeWAM (Flow)",
-        "lewam_steer_mpc_sft": "LeWAM (MPC)",
-        "latentlab_gru_jepa": "LatentLab GRU *",
+        "gramreg_lewm_sft": "LeWM+GramReg *",
         "lewm_sigreg_sft": "LeWM * (SFT)",
-        "tdmpc2_v2": "TD-MPC2 *",
-        "platonic_intact_zero": "INTACT-Zero",
     }
     return names.get(key, key)
 
@@ -195,102 +206,97 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
 
     # Compute overall SVG height dynamically based on number of rows
     n_rows = len(rows_list)
-    row_h = 38.0
-    left_y0 = 62.0
+    row_h = 33.5
+    left_y0 = 58.0
     left_bottom = left_y0 + n_rows * row_h + 16.0
-    svg_h = max(396.0, left_bottom + 8.0)
+    svg_h = max(460.0, left_bottom + 8.0)
 
     svg_parts: List[str] = []
 
-    # ---- LEFT PANEL: Unified Horizontal Ranked Leaderboard (x: 0..550) ----
+    # ---- LEFT PANEL: Unified Horizontal Ranked Leaderboard (x: 0..554) ----
     svg_parts.append(
         '<text x="0" y="18" font-size="14.5" font-weight="800" fill="#202124">'
-        "1. Unified Closed-Loop SR Acc (%) — All Models SFT</text>"
+        "1. Track 1 Unified Closed-Loop SR Acc (%) — 15 Models</text>"
     )
     svg_parts.append(
-        '<text x="0" y="36" font-size="11.4" fill="#5F6368">'
+        '<text x="0" y="36" font-size="11.2" fill="#5F6368">'
         "SR Acc = 0.45·Simple(5T) + 0.55·Hard(5T) · Locked 2.4k Transitions × 3 Seeds</text>"
     )
 
-    bar_x0 = 264.0
-    bar_max_w = 210.0
-    max_val = max(60.0, min(100.0, ((max(r["sr_acc"] for r in rows_list) // 10) + 2) * 10.0))
-    tick_step = 20 if max_val >= 60 else 10
-    ticks = list(range(0, int(max_val) + 1, tick_step))
+    bar_x0 = 286.0
+    bar_max_w = 176.0
+    max_val = 100.0
+    ticks = [0, 20, 40, 60, 80, 100]
 
     # Vertical gridlines for left horizontal chart
     for tk in ticks:
         gx = bar_x0 + (tk / max_val) * bar_max_w
         stroke = "#DADCE0" if tk == 0 else "#ECEFF1"
-        svg_parts.append(f'<line x1="{gx:.1f}" y1="{left_y0 - 8:.1f}" x2="{gx:.1f}" y2="{left_bottom - 14:.1f}" stroke="{stroke}" stroke-width="1"/>')
-        svg_parts.append(f'<text x="{gx:.1f}" y="{left_bottom - 1:.1f}" text-anchor="middle" font-size="10.5" fill="#5F6368">{tk}%</text>')
+        svg_parts.append(f'<line x1="{gx:.1f}" y1="{left_y0 - 6:.1f}" x2="{gx:.1f}" y2="{left_bottom - 14:.1f}" stroke="{stroke}" stroke-width="1"/>')
+        svg_parts.append(f'<text x="{gx:.1f}" y="{left_bottom - 1:.1f}" text-anchor="middle" font-size="10.2" fill="#5F6368">{tk}%</text>')
 
     for idx, r in enumerate(rows_list):
         mk = r["key"]
         fill, tcol, bbg, blbl = _role_style(r.get("scope", "specialist"), mk)
         cy = left_y0 + idx * row_h
         bar_y = cy + 6.0
-        bar_h = 22.0
+        bar_h = 19.5
         val = float(r["sr_acc"])
         bw = (val / max_val) * bar_max_w
 
         # Subtle alternating row band for effortless scanning
         if idx % 2 == 0:
             svg_parts.append(
-                f'<rect x="0" y="{cy:.1f}" width="548" height="{row_h - 4:.1f}" rx="5" fill="#FAFBFD"/>'
+                f'<rect x="0" y="{cy:.1f}" width="554" height="{row_h - 3:.1f}" rx="5" fill="#FAFBFD"/>'
             )
 
         # Role pill badge (x: 4..74)
-        svg_parts.append(f'<rect x="4" y="{cy + 8:.1f}" width="72" height="18" rx="9" fill="{bbg}"/>')
+        svg_parts.append(f'<rect x="4" y="{cy + 7:.1f}" width="70" height="17" rx="8.5" fill="{bbg}"/>')
         svg_parts.append(
-            f'<text x="40" y="{cy + 20.5:.1f}" text-anchor="middle" font-size="9.6" font-weight="700" fill="{tcol}">{blbl}</text>'
+            f'<text x="39" y="{cy + 18.8:.1f}" text-anchor="middle" font-size="9.2" font-weight="700" fill="{tcol}">{blbl}</text>'
         )
 
-        # Full readable model name (x: 84..246)
+        # Full readable model name (x: 80..280)
         name_txt = _short_name(mk, r["display_name"])
-        fw = "800" if r.get("scope") == "generalist" or mk.startswith("lewam") or idx < 2 else "600"
+        fw = "800" if idx < 4 or r.get("scope") == "generalist" else "600"
         svg_parts.append(
-            f'<text x="84" y="{cy + 21.5:.1f}" font-size="11.6" font-weight="{fw}" fill="#202124">{name_txt}</text>'
+            f'<text x="80" y="{cy + 19.5:.1f}" font-size="10.9" font-weight="{fw}" fill="#202124">{name_txt}</text>'
         )
 
         # Horizontal rounded bar
-        svg_parts.append(f'<path d="{_rounded_right_bar(bar_x0, bar_y, bw, bar_h, r=4.5)}" fill="{fill}"/>')
+        svg_parts.append(f'<path d="{_rounded_right_bar(bar_x0, bar_y, bw, bar_h, r=4.0)}" fill="{fill}"/>')
 
         # Direct value + latency readout on right of bar
-        vx = bar_x0 + max(2.0, bw) + 7.0
+        vx = bar_x0 + max(2.0, bw) + 6.0
         svg_parts.append(
-            f'<text x="{vx:.1f}" y="{cy + 21.5:.1f}" font-size="11.8" font-weight="800" fill="{tcol}">{val:.1f}%</text>'
+            f'<text x="{vx:.1f}" y="{cy + 19.8:.1f}" font-size="11.2" font-weight="800" fill="{tcol}">{val:.1f}%</text>'
         )
         ms = float(r["step_latency_ms"])
         svg_parts.append(
-            f'<text x="544" y="{cy + 21.0:.1f}" text-anchor="end" font-size="10.0" font-family="JetBrains Mono, monospace" fill="#5F6368">{ms:.1f}ms</text>'
+            f'<text x="550" y="{cy + 19.2:.1f}" text-anchor="end" font-size="9.6" font-family="JetBrains Mono, monospace" fill="#5F6368">{ms:.1f}ms</text>'
         )
 
     # Vertical panel divider
-    svg_parts.append(f'<line x1="564" y1="8" x2="564" y2="{svg_h - 6:.1f}" stroke="#E8EAED" stroke-width="1"/>')
+    svg_parts.append(f'<line x1="566" y1="8" x2="566" y2="{svg_h - 6:.1f}" stroke="#E8EAED" stroke-width="1"/>')
 
-    # ---- RIGHT PANEL: 3 Crystal-Clear Horizontal Mini-Sections (x: 582..872) ----
+    # ---- RIGHT PANEL: 3 Crystal-Clear Horizontal Mini-Sections (x: 580..872) ----
     svg_parts.append(
-        '<text x="582" y="18" font-size="14.5" font-weight="800" fill="#202124">'
+        '<text x="580" y="18" font-size="14.5" font-weight="800" fill="#202124">'
         "2. Where Each Paradigm Wins</text>"
     )
     svg_parts.append(
-        '<text x="582" y="36" font-size="11.4" fill="#5F6368">'
-        "Key families across Simple, Hard (incl. 14-DoF) &amp; OOD</text>"
+        '<text x="580" y="36" font-size="11.2" fill="#5F6368">'
+        "Leading families across Simple, Hard &amp; OOD</text>"
     )
 
-    # Pick top 5 distinct families cleanly (avoid duplicating both LeWAM or both INTACT modes)
-    best_lewam_key = "lewam_flow_sft"
-    if "lewam_steer_mpc_sft" in rows_by_key and "lewam_flow_sft" in rows_by_key:
-        if rows_by_key["lewam_steer_mpc_sft"]["sr_acc"] > rows_by_key["lewam_flow_sft"]["sr_acc"]:
-            best_lewam_key = "lewam_steer_mpc_sft"
-
     candidate_order = [
+        "wae_flow_steer",
         "jam_small_sft",
+        "gramreg_wam_flow_sft",
+        "lewam_steer_mpc_sft",
         "flow_diffusion_v2",
         "dino_wm_v2",
-        best_lewam_key,
-        "lewm_sigreg_sft",
+        "gramreg_lewm_sft",
     ]
     focus_keys = [k for k in candidate_order if k in rows_by_key]
 
@@ -301,33 +307,31 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
     ]
 
     sec_y = 62.0
-    sec_gap = 114.0
-    m_bar_x0 = 684.0
-    m_bar_w = 148.0
+    sec_gap = 172.0
+    m_bar_x0 = 694.0
+    m_bar_w = 134.0
 
     for s_idx, (s_title, field, s_max) in enumerate(sections):
         sy = sec_y + s_idx * sec_gap
-        # Sort within each mini-section? Keep fixed order so eye compares same rows effortlessly!
-        svg_parts.append(f'<text x="582" y="{sy:.1f}" font-size="11.8" font-weight="800" fill="#202124">{s_title}</text>')
+        svg_parts.append(f'<text x="580" y="{sy:.1f}" font-size="11.8" font-weight="800" fill="#202124">{s_title}</text>')
         best_val = max(float(rows_by_key[k][field]) for k in focus_keys)
 
         for r_i, fk in enumerate(focus_keys):
             rr = rows_by_key[fk]
             fill, tcol, _, _ = _role_style(rr.get("scope", "specialist"), fk)
             val = float(rr[field])
-            ry = sy + 10.0 + r_i * 17.5
+            ry = sy + 11.0 + r_i * 20.0
             bw = (val / s_max) * m_bar_w
             is_top = abs(val - best_val) < 1e-6 and val > 0
 
             svg_parts.append(
-                f'<text x="582" y="{ry + 10.5:.1f}" font-size="10.4" font-weight="{"800" if is_top else "600"}" '
+                f'<text x="580" y="{ry + 10.8:.1f}" font-size="10.2" font-weight="{"800" if is_top else "600"}" '
                 f'fill="{tcol if is_top else "#3C4043"}">{_mini_name(fk)}</text>'
             )
-            # Subtle background track
-            svg_parts.append(f'<rect x="{m_bar_x0:.1f}" y="{ry:.1f}" width="{m_bar_w:.1f}" height="12.5" rx="3" fill="#F1F3F4"/>')
-            svg_parts.append(f'<path d="{_rounded_right_bar(m_bar_x0, ry, bw, 12.5, r=3.0)}" fill="{fill}"/>')
+            svg_parts.append(f'<rect x="{m_bar_x0:.1f}" y="{ry:.1f}" width="{m_bar_w:.1f}" height="13.5" rx="3" fill="#F1F3F4"/>')
+            svg_parts.append(f'<path d="{_rounded_right_bar(m_bar_x0, ry, bw, 13.5, r=3.0)}" fill="{fill}"/>')
             svg_parts.append(
-                f'<text x="872" y="{ry + 10.5:.1f}" text-anchor="end" font-size="10.5" '
+                f'<text x="872" y="{ry + 10.8:.1f}" text-anchor="end" font-size="10.4" '
                 f'font-weight="{"800" if is_top else "700"}" fill="{tcol if is_top else "#5F6368"}">{val:.1f}%</text>'
             )
 
@@ -337,8 +341,8 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
 <html><head><meta charset="utf-8"><style>{_font_css()}</style></head><body>
   <div class="viz-card" id="card">
     <div class="vh">
-      <h3>LatentBench-Robo: Unified SFT Leaderboard</h3>
-      <span class="pill">Robo-Std · 128px Dual-Cam + 8D Proprio</span>
+      <h3>LatentBench-Robo Track 1: Unified SFT Leaderboard</h3>
+      <span class="pill">Track 1 · Robo-Std · 10 Tasks × 3 Seeds</span>
     </div>
     <div class="legend">
       <span class="li"><span class="sw" style="background:#5F6368"></span>Baseline (Non-JEPA · SFT)</span>
@@ -349,10 +353,10 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
     {svg_html}
     <div class="src-row">
       <b>LatentLab</b>
-      <span>benchmarks/v20 &amp; v21_jam_small_sft.json · * = Domain-General Architecture (all rows evaluated with Per-Task SFT)</span>
+      <span>benchmarks/v20, v21 (PR #2 JAM, PR #3 GramReg) &amp; v22 (PR #4 WAE) · * = Domain-General Architecture</span>
     </div>
     <p class="cap">
-      Figure 7 (LatentBench-Robo · 10 JEPA-Tailored 3D MuJoCo Tasks × 3 Seeds on 4× H200). Robotics specialists (JAM-Small [DINOv3-S+SigLIP, RGB+Lang only], LeWAM embodied WAM, INTACT-Zero), domain-general world models (*: DINO-WM, LeWM, LatentLab HA-CALI+GRU, TD-MPC2), and non-JEPA baseline (Flow-Diffusion) are compared under identical 2.4k-frame Per-Task SFT data across 5 Simple and 5 Hard tasks.
+      Figure 7 (LatentBench-Robo Track 1 · 10 JEPA-Tailored 3D MuJoCo Tasks × 3 Seeds). Community PRs #2 (JAM-Small), #3 (GramReg-WAM / LeWM+GramReg), and #4 (WAE · JEPA No Reg) are shown alongside official baselines under locked 2.4k-transition Per-Task SFT data. Latencies reflect each JSON's reported GPU (H200 / RTX 6000 Ada / RTX 3090).
     </p>
   </div>
 </body></html>"""
@@ -361,10 +365,12 @@ def build_fig7_html(data: Dict[str, Any]) -> str:
 def main() -> None:
     src = BENCH_JSON if BENCH_JSON.exists() else FALLBACK_JSON
     data = json.loads(src.read_text())
+    rows_map: Dict[str, Dict[str, Any]] = {r["key"]: r for r in data["unified_leaderboard"]}
+
     if JAM_JSON.exists():
         jam = json.loads(JAM_JSON.read_text())
         agg = jam["aggregate"]
-        jam_row = {
+        rows_map["jam_small_sft"] = {
             "key": "jam_small_sft",
             "display_name": "JAM-Small (DINOv3-S + SigLIP)",
             "scope": "specialist",
@@ -375,19 +381,44 @@ def main() -> None:
             "ood_or_unseen_sr": agg["ood_or_unseen_sr"],
             "step_latency_ms": agg["step_latency_ms"],
         }
-        rows = [r for r in data["unified_leaderboard"] if r["key"] != "jam_small_sft"]
-        rows.append(jam_row)
-        rows.sort(key=lambda r: float(r["sr_acc"]), reverse=True)
-        data["unified_leaderboard"] = rows
+
+    if GRAMREG_JSON.exists():
+        gram = json.loads(GRAMREG_JSON.read_text())
+        for r in gram.get("unified_leaderboard", []):
+            if "gramreg" in r.get("key", ""):
+                rows_map[r["key"]] = r
+
+    if WAE_JSON.exists():
+        wae = json.loads(WAE_JSON.read_text())
+        for mk, dname in (
+            ("wae_flow_steer", "WAE (Flow-Steer · No Reg)"),
+            ("wae_1shot", "WAE (1-Shot · No Reg)"),
+        ):
+            if mk in wae.get("summary", {}):
+                s = wae["summary"][mk]
+                rows_map[mk] = {
+                    "key": mk,
+                    "display_name": dname,
+                    "scope": "specialist",
+                    "role_label": "Robo Specialist",
+                    "sim_simple_sr": s["simple_sr"],
+                    "sim_hard_sr": s["hard_sr"],
+                    "sr_acc": s["weighted_sr_45_55"],
+                    "ood_or_unseen_sr": s["ood_sr"],
+                    "step_latency_ms": s["latency_ms"],
+                }
+
+    rows = sorted(rows_map.values(), key=lambda r: float(r["sr_acc"]), reverse=True)
+    data["unified_leaderboard"] = rows
     html = build_fig7_html(data)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 980, "height": 860}, device_scale_factor=2)
+        page = browser.new_page(viewport={"width": 980, "height": 1000}, device_scale_factor=2)
         page.set_content(html, wait_until="networkidle")
         page.evaluate("document.fonts.ready")
         page.locator("#card").screenshot(path=str(OUT_PNG))
         browser.close()
-    print(f"[Rendered from {src.name}] -> {OUT_PNG}")
+    print(f"[Rendered {len(rows)} Track 1 models] -> {OUT_PNG}")
 
 
 if __name__ == "__main__":

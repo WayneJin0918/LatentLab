@@ -9,13 +9,15 @@
   <a href="https://waynejin0918.github.io/LatentLab/?lang=zh"><img src="https://img.shields.io/badge/Blog%20%26%20Demo-在线预览-1A73E8?style=flat-square&logo=googlechrome&logoColor=white" alt="Blog & Demo" /></a>
   <a href="docs/RESULTS.md"><img src="https://img.shields.io/badge/实验记录-21%20Runs%20×%203%20Seeds-1F9D55?style=flat-square" alt="Results" /></a>
   <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/Roadmap-开放%20TODO-C96442?style=flat-square" alt="Roadmap" /></a>
+  <a href="docs/SUBMISSION_RULES.md"><img src="https://img.shields.io/badge/提交与复核-日志%20%2B%20JSON-6F42C1?style=flat-square" alt="提交与复核规范" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-202124?style=flat-square" alt="License" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Docs-English-1A73E8?style=flat-square" alt="English" /></a>
 </p>
 
 <p>
   <a href="#最新动态-news">最新动态</a> ·
-  <a href="#latentbench-robo-统一-sft-排行榜">Robo 子榜</a> ·
+  <a href="#latentbench-robo-track-1-统一-sft-排行榜">Robo (Track 1)</a> ·
+  <a href="docs/SUBMISSION_RULES.md">提交与复核规则</a> ·
   <a href="#核心发现">核心发现</a> ·
   <a href="#防坍缩方案消融">防坍缩消融</a> ·
   <a href="#扩展基建与开放-todo">扩展基建与 MoE</a> ·
@@ -35,14 +37,16 @@
 
 ## 最新动态 (News)
 
-<div style="max-height: 210px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
+<div style="max-height: 230px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px;">
 
-- **`[2026-12-25]`** **[`JAM-Small`](docs/robo/jam/README.md)** — `LatentBench-Robo` **`68.6%` SR Acc（#1）**（贡献者 [@Mengmouxu](https://github.com/Mengmouxu)，[PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)）。
-- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** — `LeWAM`（`45.2%`）、`Flow-Diffusion`（`43.9%`）、`DINO-WM`（`40.3%`）、`LeWM`（`34.8%`）、`LatentLab`（`25.4%`）、`TD-MPC2`（`14.3%`）。
+- **`[2026-12-26]`** **社区自报分数与复核规范上线（[`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)）**：为保障榜单公开透明且便于独立核验（Verify），大家在 PR / Issue 中自行汇报分数时，**必须**按规范同步提交 **(1) 完整 3-Seed 运行日志（Logs）**（含完整命令、git commit、硬件型号与 `CollapseGuard` 输出）及 **(2) `benchmarks/` 下逐任务/逐种子细节 JSON**（含来源与 4-Lock 协议披露）。
+- **`[2026-12-26]`** **`LatentBench-Robo` Track 1 更新（`15` 模型）— 合入 [PR #4 `WAE`](https://github.com/WayneJin0918/LatentLab/pull/4) 与 [PR #3 `GramReg`](https://github.com/WayneJin0918/LatentLab/pull/3)**：**[`WAE (Flow-Steer)`](docs/robo/wae/README.md)** 刷新 **#1（`79.5%` SR Acc / `67.1%` OOD，纯从头 `0-Reg · 0-EMA`）**（贡献者 [@Zihan-Zoe](https://github.com/Zihan-Zoe)）；**`GramReg-WAM`** 达 **`52.7%` SR Acc（`Hard 50.0%` @ `7.0 ms`）**、`LeWM + GramReg *` 达 `37.6%`（`Hard 38.9%`），并新增防坍缩第 **16** 号方案 `gramreg_kalman`（贡献者 [@TPFLegionaire](https://github.com/TPFLegionaire)）。*（Track 2 反 BC 榜单仍在制作中。）*
+- **`[2026-12-25]`** **[`JAM-Small`](docs/robo/jam/README.md)** — `LatentBench-Robo` Track 1 **`68.6%` SR Acc（`59.2%` OOD）**（贡献者 [@Mengmouxu](https://github.com/Mengmouxu)，[PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)）。
 
 <details>
 <summary><i>更早版本动态</i></summary>
 
+- **`[2026-12-24]`** 发布 **[`LatentBench-Robo`](latentbench-robo/README_ZH.md)** — `LeWAM`（`45.2%`）、`Flow-Diffusion`（`43.9%`）、`DINO-WM`（`40.3%`）、`LeWM`（`34.8%`）、`LatentLab`（`25.4%`）、`TD-MPC2`（`14.3%`）。
 - **`[2026-12-24]`** 社区公平性审查更新（[Issue #1](https://github.com/WayneJin0918/LatentLab/issues/1)）：[`rl_infra.py`](latentlab/infra/rl_infra.py) 精确 KL 与 `HA-CALI` 归因消融。
 - **`[2026-12-21]`** 开源 Pretrain / Latent-GRPO RL / 稀疏 MoE-JEPA 扩展基建（[`latentlab/infra/`](latentlab/infra/)）。
 - **`[2026-12-21]`** 发布 15 组防坍缩消融（[`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py)）。
@@ -66,20 +70,20 @@
 
 | 垂直子榜 | 当前状态 | 覆盖 `Simple` + `Hard` 核心任务 | 社区方案接入状态 |
 | :--- | :---: | :--- | :--- |
-| **`LatentBench-Robo`** | **已上线 (`v2.0`)** | 10 项 JEPA 定制 3D MuJoCo 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 与 `14-DoF` 双臂） | **已出分**：`JAM-Small (PR #2)`、`LeWAM`、`DINO-WM *`、`LeWM *`、`LatentLab *`、`TD-MPC2 *`、`INTACT-Zero` · **开放 TODO**：`VLA-JEPA`、`WorldVLA`、`LeRobot/OpenPI`、`DreamZero` |
+| **`LatentBench-Robo`** | **Track 1 已上线（`15` 模型）· Track 2 制作中** | Track 1：10 项 JEPA 定制 3D MuJoCo SFT 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 与 `14-DoF` 双臂）· Track 2（反 BC）：*制作中* | **已出分**：`WAE (PR #4)`、`JAM-Small (PR #2)`、`GramReg (PR #3)`、`LeWAM`、`DINO-WM *`、`LeWM *`、`LatentLab *`、`TD-MPC2 *`、`INTACT-Zero` · **开放 TODO**：`VLA-JEPA`、`WorldVLA`、`LeRobot/OpenPI`、`DreamZero` |
 | **`LatentBench-CUA`** | **P0 开放 TODO** | `ChromiumDeploy-Sim`, `ChromiumFilter-Sim`, `ChromiumIncidentConsole-Hard` + 自然语言安全护栏 | **P0 开放 TODO**：`GUI-JEPA`、`WebDreamer`、`UI-TARS / OS-Atlas` · **P1**：`WMA-Agents`、`MobileDreamer` |
 | **`LatentBench-Gaming`** | **P0 开放 TODO** | `VoxelArena3D-Sim`, `Sokoban-2Box`, `DungeonKeyLava3D-Hard`, `Sokoban-3Box` + `ARC-Depth5` | **P0 开放 TODO**：`DreamerV3`、`STORM`、`DIAMOND` · **P1**：`IRIS`、`iVideoGPT`、`JEPA-Anything` |
 
-支持命令行按子榜查看：`latentbench --leaderboard --track robo | cua | gaming | all`（单领域社区 PR 可调用 `register_domain_solver` 直接上榜）。
+支持命令行按子榜查看：`latentbench --leaderboard --track robo | cua | gaming | all`（单领域社区 PR 可调用 `register_domain_solver` 直接上榜）。**自报分数请务必遵循 [`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)**（需同时提交 3-Seed 运行日志与逐任务细节 JSON 以便复核）。
 
 ---
 
-## `LatentBench-Robo` 统一 SFT 排行榜
+## `LatentBench-Robo` Track 1 统一 SFT 排行榜
 
-> 独立子榜目录、10 项任务逐项明细与快速上手：**[`latentbench-robo/README_ZH.md`](latentbench-robo/README_ZH.md)**（[English](latentbench-robo/README.md) · [原始 3-Seed JSON](benchmarks/v20_robo_v2_with_lewam_sft.json) · [v1 归档](latentbench-robo/archive/v1_robo_lite.md)）
+> 独立子榜目录、10 项任务逐项明细与快速上手：**[`latentbench-robo/README_ZH.md`](latentbench-robo/README_ZH.md)**（[English](latentbench-robo/README.md) · [提交与复核规范](docs/SUBMISSION_RULES.md) · [PR #4 WAE JSON](benchmarks/v22_robo_v2_wae_no_reg_sft.json) · [PR #3 GramReg JSON](benchmarks/v21_robo_v2_with_jepa_gramreg.json) · [PR #2 JAM JSON](benchmarks/v21_robo_v2_jam_small_sft.json) · [v20 JSON](benchmarks/v20_robo_v2_with_lewam_sft.json)）— *Track 2（反 BC 世界模型榜单）仍在制作中。*
 
 <p align="center">
-  <img src="assets/fig_7_latentbench_robo_v2.png" alt="LatentBench-Robo 全员 SFT 统一排行榜" width="96%" />
+  <img src="assets/fig_7_latentbench_robo_v2.png" alt="LatentBench-Robo Track 1 统一 SFT 排行榜" width="96%" />
 </p>
 
 <p align="center">
@@ -88,15 +92,20 @@
   <sub><i>3D MuJoCo 实机闭环演示（主视角 + 右下角腕部画中画）：上排 Simple-5T，下排 Hard-5T（含 7-DoF SE(3) 与 14-DoF 双臂协同）。</i></sub>
 </p>
 
-> **角色标注（按架构设计本身划分，而非按做过什么任务）**：**`Baseline`** = 非 JEPA 策略基线（`Flow-Diffusion`） · **`Generalist *`** = 领域无关的通用潜空间世界模型 / JEPA 架构，核心仅为通用动力学 `(o_t, a_t) → z_{t+1}`，不内建具身动作块流匹配或操作关键点偏置（`DINO-WM`、`LeWM`、`LatentLab`、`TD-MPC2`） · **`Specialist`** = 面向具身操作与控制专项设计的架构，将世界模型与连续动作块流匹配 + 噪声空间转向 MPC 深度耦合的具身世界动作模型（`LeWAM` WAM）、操作关键点/切空间 JEPA（`INTACT-Zero`），以及开放认领的社区 VLA（`OpenPI / VLA-JEPA / WorldVLA`）。下表全部方法均在相同预算下进行 **逐任务 SFT**（每任务 `2,400` 步 × `3` 种子 `42, 123, 2026`，`Robo-Std` `128×128` 双摄 + `8D` 本体）。
+> **角色标注（按架构设计本身划分，而非按做过什么任务）**：**`Baseline`** = 非 JEPA 策略基线（`Flow-Diffusion`） · **`Generalist *`** = 领域无关的通用潜空间世界模型 / JEPA 架构（`DINO-WM`、`LeWM + GramReg`、`LeWM`、`LatentLab`、`TD-MPC2`） · **`Specialist`** = 面向具身操作专项设计的架构（`WAE`、`JAM-Small`、`GramReg-WAM`、`LeWAM`、`INTACT-Zero`）。下表全部方法均在相同预算下进行 **逐任务 SFT**（每任务 `2,400` 步 `seed=42` 数据 × `3` 种子 `42, 123, 2026`，`Robo-Std` `128×128` 双摄 + `8D` 本体）；延迟按各 JSON 实测硬件标注（`H200` / `RTX 6000 Ada` / `RTX 3090`）。
 
 | 角色标注 | 方法（`*` = 通用世界模型架构） | 骨干 / 范式 | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / 未见%` | 延迟 | 来源 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** *(纯视觉+语言, 64-clip)* | `预训练 WAM (JEPA+VISReg)` | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [arXiv:2612.10944](https://arxiv.org/abs/2612.10944) |
-| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
-| **`Baseline`** | **Flow-Diffusion（`8-Step`）** | `非 JEPA 流扩散` | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | 流扩散动作分块基线 |
+| **`Specialist`** | **WAE（`Flow-Steer` · 无正则）** *(0-Reg, 0-EMA)* | `从头 WAE-JEPA + 8KB 记忆` | 97.2% | **65.0%** | **`79.5%`** | **`67.1%`** | `9.49 ms` *(6000 Ada)* | [PR #4](https://github.com/WayneJin0918/LatentLab/pull/4) · [指南](docs/robo/wae/README.md) · [arXiv:2612.29977](https://arxiv.org/abs/2612.29977) |
+| **`Specialist`** | **WAE（`1-Shot` · 无正则）** *(0-Reg, 0-EMA)* | `从头 WAE-JEPA + 8KB 记忆` | **97.8%** | 64.4% | **`79.4%`** | **`67.1%`** | `5.26 ms` *(6000 Ada)* | [PR #4](https://github.com/WayneJin0918/LatentLab/pull/4) · [指南](docs/robo/wae/README.md) |
+| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** *(纯视觉+语言, 64-clip)* | `预训练 WAM (JEPA+VISReg)` | 74.4% | 63.9% | **`68.6%`** | `59.2%` | `21.8 ms` | [Mengmouxu/JAM](https://github.com/Mengmouxu/JAM) · [PR #2](https://github.com/WayneJin0918/LatentLab/pull/2) · [arXiv:2612.10944](https://arxiv.org/abs/2612.10944) |
+| **`Specialist`** | **GramReg-WAM（`1-Step PRAG-Reflow`）** | `从头 GramReg WAM` | 56.1% | 50.0% | **`52.7%`** | 44.2% | `7.00 ms` *(3090)* | [TPFLegionaire/jepa-gramre](https://github.com/TPFLegionaire/jepa-gramre) · [PR #3](https://github.com/WayneJin0918/LatentLab/pull/3) |
+| **`Specialist`** | **GramReg-WAM（`+PRAG-Steer MPC`）** | `从头 GramReg WAM + MPC` | 57.2% | 48.3% | **`52.3%`** | 46.2% | `13.2 ms` *(3090)* | [TPFLegionaire/jepa-gramre](https://github.com/TPFLegionaire/jepa-gramre) · [PR #3](https://github.com/WayneJin0918/LatentLab/pull/3) |
+| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | `具身 WAM (JEPA+Flow)` | 58.3% | 34.4% | **`45.2%`** | 37.9% | `6.32 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) · [arXiv:2610.12818](https://arxiv.org/abs/2610.12818) |
+| **`Baseline`** | **Flow-Diffusion（`8-Step`）** | `非 JEPA 流扩散` | 52.8% | 36.7% | **`43.9%`** | 33.3% | `2.92 ms` | 流扩散动作分块基线 |
 | **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | `具身 WAM (JEPA+Flow)` | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | [MinghaoFu/lewam](https://github.com/MinghaoFu/lewam) |
-| **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | `冻结 DINOv2-S` | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |
+| **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | `冻结 DINOv2-S` | 67.2% | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) |
+| **`Generalist *`** | **LeWM + GramReg `*`（`KalmanBelief`）** | `从头 GramReg JEPA` | 36.1% | 38.9% | **`37.6%`** | 34.2% | `6.87 ms` *(3090)* | [TPFLegionaire/jepa-gramre](https://github.com/TPFLegionaire/jepa-gramre) · [PR #3](https://github.com/WayneJin0918/LatentLab/pull/3) |
 | **`Generalist *`** | **LeWM `*`（`SIGReg` 无 EMA）** | `从头 JEPA` | 42.8% | 28.3% | **`34.8%`** | 32.5% | **`2.00 ms`** | [lucas-maes/le-wm](https://github.com/lucas-maes/le-wm) |
 | **`Generalist *`** | **LatentLab · HA-CALI + GRU `*`** | `从头 JEPA` | 39.4% | 13.9% | **`25.4%`** | 24.6% | `2.53 ms` | 跨领域 JEPA（[LatentLab](https://github.com/WayneJin0918/LatentLab)） |
 | **`Generalist *`** | **TD-MPC2 `*`（`SimNorm` MPPI）** | `从头 MBRL` | 31.1% | 0.6% | **`14.3%`** | 10.4% | `3.87 ms` | [nicklashansen/tdmpc2](https://github.com/nicklashansen/tdmpc2) |
@@ -166,14 +175,14 @@
 
 ## 防坍缩方案消融
 
-控制型世界模型不仅要防常数坍缩（`Std → 0`），更要防**背景干扰物方差劫持**（正则器把 `90%+` 潜空间方差浪费在动态背景噪声上）。我们在统一预算下评测了 **15 组方案**（[`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py)，3 Seeds）：无 EMA 中 **`SIGReg`** 最稳（`29.2%`），**冻结 `DINO-WM`** 擅长宏观导航（`59.4%`，但 3D 抓取 `0%`），而 **`EMA + SIGReg + HA-CALI`** 将可控方差比拉至 **`71.0%`**，3D 抓取达 **`45.8%`**。
+控制型世界模型不仅要防常数坍缩（`Std → 0`），更要防**背景干扰物方差劫持**（正则器把 `90%+` 潜空间方差浪费在动态背景噪声上）。我们在统一预算下评测了 **16 组方案**（[`anti_collapse_zoo.py`](latentlab/models/anti_collapse_zoo.py)，3 Seeds，含 [PR #3 `GramReg`](https://github.com/WayneJin0918/LatentLab/pull/3)）：无 EMA 中 **`SIGReg`**（`29.2%`）与 **`GramReg（可控性+卡尔曼 Gramian）`**（干扰探针 `100.0%`，[`v21b`](benchmarks/v21b_anti_collapse_zoo_gramreg_ablation.json)）领跑，**冻结 `DINO-WM`** 擅长宏观导航（`59.4%`，但 3D 抓取 `0%`），而 **`EMA + SIGReg + HA-CALI`** 将可控方差比拉至 **`71.0%`**，3D 抓取达 **`45.8%`**。
 
 <p align="center">
-  <img src="assets/fig_5_anti_collapse_ablation.png" alt="15 组防坍缩消融与可控方差" width="96%" />
+  <img src="assets/fig_5_anti_collapse_ablation.png" alt="防坍缩消融与可控方差" width="96%" />
 </p>
 
 <details>
-<summary><b>展开查看完整 15 组防坍缩消融表与 24 个开源仓库致谢</b></summary>
+<summary><b>展开查看完整 16 组防坍缩消融表与 26 个开源仓库致谢</b></summary>
 
 <br />
 
@@ -194,6 +203,7 @@
 | DISReg + C-SWM | 动态/控制感知 | Detached | 0.7456 | 30.8 | 21.8% | 21.9 ± 0.0 | 9.4 | 0.0 | [motion-jepa](https://github.com/mkarmann/motion-jepa) · [c-swm](https://github.com/tkipf/c-swm) · [INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA) |
 | **DINO-WM (Frozen)** | 动态/控制感知 | Frozen Enc | 0.4130 | 18.9 | 23.1% | **59.4 ± 8.8** | **36.5** | 0.0 | [dino_wm](https://github.com/gaoyuezhou/dino_wm) · [dinov2](https://github.com/facebookresearch/dinov2) |
 | **EMA + SIGReg + HA-CALI** | 动态/控制感知 | Task-Grounded | **0.9495** | 10.2 | **71.0%** | **52.1 ± 1.5** | **32.3** | **45.8** | [vjepa2](https://github.com/facebookresearch/vjepa2) · [le-wm](https://github.com/lucas-maes/le-wm) · [dreamerv3](https://github.com/danijar/dreamerv3) |
+| **GramReg (Kalman Gramian)** *(PR #3)* | 动态/控制感知 | Detached *(无 EMA)* | 0.8200 | 3.4 | 14.2% *(IDM R² 90.1%)* | *100.0 (v21b 探针)* | *100.0 (v21b)* | *69.4 (Robo Lift)* | [jepa-gramre](https://github.com/TPFLegionaire/jepa-gramre) · [stable-pretraining](https://github.com/galilai-group/stable-pretraining) |
 
 **2×2 归因拆解消融（`EMA` × `HA-CALI` × `Readout Grad → Enc`，3 Seeds，[`v16b_hacali_readout_grad_attribution_ablation.json`](benchmarks/v16b_hacali_readout_grad_attribution_ablation.json)）：**
 
@@ -248,11 +258,11 @@ python examples/07_jepa_pretrain_rl_moe_infra_todo.py --dry-run
 LatentLab/
 ├── index.html                  # 交互式研究 Blog 主页与 10s Hero Demo
 ├── latentbench-robo/           # 独立的 LatentBench-Robo 子榜文档、10 项任务明细与 v1 归档
-├── latentlab/                  # 核心 JEPA 模型、15 组防坍缩消融、环境与扩展基建
+├── latentlab/                  # 核心 JEPA 模型、16 组防坍缩消融、环境与扩展基建
 ├── latentbench/                # 三级评测 CLI、排行榜与插件注册 API
 ├── examples/                   # 8 个单文件可运行示例（00..07）
 ├── benchmarks/                 # 原始 JSON 实验日志（3 Seeds）
-└── docs/                       # 完整实验报告（RESULTS.md）与开放路线图（ROADMAP.md）
+└── docs/                       # 实验报告（RESULTS.md）、路线图（ROADMAP.md）与提交复核规范（SUBMISSION_RULES.md）
 ```
 
 ## License

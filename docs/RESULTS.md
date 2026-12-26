@@ -1,6 +1,6 @@
 # `LatentLab` 初步实验结果与消融手册：围绕 `Why JEPA` 与 `What JEPA` 的固定预算实测
 
-> 返回 **[中文首页](../README_ZH.md)** · **[8 个百行单文件示例](../examples/README.md)** · **[开放问题与共建路线图](ROADMAP.md)** · **[78 份原始 JSON 账本](deep_dives/EXPERIMENT_LEDGER.md)**
+> 返回 **[中文首页](../README_ZH.md)** · **[提交分数与复核规范 (`SUBMISSION_RULES.md`)](SUBMISSION_RULES.md)** · **[8 个百行单文件示例](../examples/README.md)** · **[开放问题与共建路线图](ROADMAP.md)** · **[实验 JSON 账本](deep_dives/EXPERIMENT_LEDGER.md)**
 
 本手册汇总了 `LatentLab` 在同等硬件与固定中小预算（统一更新步数、`3` 个独立随机种子 `42, 123, 2026`）下的**初步受控实验结果（Preliminary Findings，目前尚未大规模化，仅作抛砖引玉）**。三层环境按研发职能清晰解耦：**`Toy` 专门用作训练期在线健康探针（Training Probe，不计入测试分）**，**`Simple` 用作训练完成后的标准闭环测试集（Standard Test Suite）**，**`Hard` 用作联合开源社区共同探索能力上限的开放边界（Community Frontier）**。评测覆盖真实 3D MuJoCo `7-DoF Franka Panda`（硬件 EGL + 腕部双摄）、无头 Chromium 浏览器 DOM、三维透视迷宫与 `Depth-5` 随机调色板规则搜索（原始数据归档于 [`benchmarks/v14_latentbench_3tier_sim_and_hard.json`](../benchmarks/v14_latentbench_3tier_sim_and_hard.json)、[`v15_fewstep_dit_and_qwen_jev_head.json`](../benchmarks/v15_fewstep_dit_and_qwen_jev_head.json)、[`v16_anti_collapse_zoo_ablation.json`](../benchmarks/v16_anti_collapse_zoo_ablation.json) 与 [`v17_infra_and_moe_preliminary_probe.json`](../benchmarks/v17_infra_and_moe_preliminary_probe.json)）。
 
@@ -89,6 +89,8 @@
 | **`DINO-WM (Frozen)`** | IV. 动态/控制感知 | Frozen Enc | **100.0%** | **87.5%** | 0.0% | **50.0%** | **`59.4 ± 8.8%`** | **`36.5%`** | 0.4130 | 18.9 | 23.1% | 22.2% | [gaoyuezhou/dino_wm](https://github.com/gaoyuezhou/dino_wm) · [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) |
 | **`EMA+SIGReg+HA-CALI`** | IV. 动态/控制感知 | Task-Grounded | 95.8% | 37.5% | **45.8%** | 29.2% | **`52.1 ± 1.5%`** | **`32.3%`** | **0.9495** | 10.2 | **71.0%** | 33.3% | [facebookresearch/vjepa2](https://github.com/facebookresearch/vjepa2) · [lucas-maes/le-wm](https://github.com/lucas-maes/le-wm) · [danijar/dreamerv3](https://github.com/danijar/dreamerv3) |
 
+> **第 16 种社区防坍缩算子扩展（[PR #3](https://github.com/WayneJin0918/LatentLab/pull/3) `gramreg_kalman`）**：[`anti_collapse_zoo.py`](../latentlab/models/anti_collapse_zoo.py) 已合入 `controllability_kalman_gramreg_loss`（致谢 [TPFLegionaire/jepa-gramre](https://github.com/TPFLegionaire/jepa-gramre) · [galilai-group/stable-pretraining](https://github.com/galilai-group/stable-pretraining)），在 Detached SSL 动态角标干扰探针（[`v21b_anti_collapse_zoo_gramreg_ablation.json`](../benchmarks/v21b_anti_collapse_zoo_gramreg_ablation.json)）上达 `100.0% ± 0.0%` Clean / Distractor CEM SR（`IDM R² = 90.1%`，`0%` 死通道）。
+
 ### 4 条防坍缩初步实验观察与工程建议（Preliminary Observations）
 1. **警惕空间 Token 展平带来的“位置编码假方差”**：在 ViT / Conv-ViT 空间 JEPA 中，若直接将 `(B, S, D)` 展平为 `(B*S, D)` 再计算 `VICReg / SIGReg / BatchNorm`，固定空间位置编码 `pos[1, S, D]` 会在编码器完全忽略输入图像时伪造满秩方差；**必须先沿 Batch 维 `dim=0` 逐位置中心化 `z - z.mean(dim=0, keepdim=True)`**。
 2. **仅看 `eRank` 会漏判 100% 坍缩**：无正则基线 `Std = 0.0002`（100% 死通道），但因奇异值归一化尺度不变，浮点底噪的 `eRank` 仍高达 `48.8`；必须联合监控 **`Std` + `Ctrl-Var %`（动作可控能量占比）**。
@@ -128,23 +130,30 @@
 
 ---
 
-## 七、`LatentBench-Robo` 具身三维操作子榜（全员 SFT 对比）
+## 七、`LatentBench-Robo` Track 1 具身三维操作子榜（`15` 模型 · 全员 SFT 对比；*Track 2 制作中*）
 
-> 完整子榜手册见 **[`latentbench-robo/README_ZH.md`](../latentbench-robo/README_ZH.md)**（[English](../latentbench-robo/README.md) · [v1 归档](../latentbench-robo/archive/v1_robo_lite.md)），原始 3-Seed 账本：[`benchmarks/v20_robo_v2_with_lewam_sft.json`](../benchmarks/v20_robo_v2_with_lewam_sft.json)。
+> 完整子榜手册见 **[`latentbench-robo/README_ZH.md`](../latentbench-robo/README_ZH.md)**（[English](../latentbench-robo/README.md) · **[提交分数与复核规范](SUBMISSION_RULES.md)** · [v1 归档](../latentbench-robo/archive/v1_robo_lite.md)），原始 3-Seed 账本：[`v22_robo_v2_wae_no_reg_sft.json`](../benchmarks/v22_robo_v2_wae_no_reg_sft.json)（PR #4）、[`v21_robo_v2_with_jepa_gramreg.json`](../benchmarks/v21_robo_v2_with_jepa_gramreg.json)（PR #3）、[`v21_robo_v2_jam_small_sft.json`](../benchmarks/v21_robo_v2_jam_small_sft.json)（PR #2）与 [`v20_robo_v2_with_lewam_sft.json`](../benchmarks/v20_robo_v2_with_lewam_sft.json)。
 
-![LatentBench-Robo Unified SFT Leaderboard](../assets/fig_7_latentbench_robo_v2.png)
+![LatentBench-Robo Track 1 Unified SFT Leaderboard](../assets/fig_7_latentbench_robo_v2.png)
 
-在统一零下载 **`Robo-Std`（`128×128` 独立双摄 + `8D` 本体 + `4D/7D/8D` 动作 + 语言）** 协议与相同离线预算（`2,400` 步数据、`540` 步逐任务 SFT、`3` 独立种子 `42, 123, 2026`）下，面向 **10 项 JEPA 定制 3D MuJoCo 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 扰动与 `14-DoF` 双臂同步抓举）**，按**架构设计本身**区分非 JEPA **`Baseline`**、具身专才 **`Specialist`**（`LeWAM` 具身世界动作模型、`INTACT-Zero`）与领域无关通用世界模型 **`Generalist *`**（`DINO-WM`、`LeWM`、`LatentLab`、`TD-MPC2`）做统一单表对比：
+在统一零下载 **`Robo-Std`（`128×128` 独立双摄 + `8D` 本体 + `4D/7D/8D` 动作 + 语言）** 协议与相同离线预算（`2,400` 步 `seed=42` 数据、`540` 步逐任务 SFT、`3` 独立种子 `42, 123, 2026`）下，面向 **10 项 JEPA 定制 3D MuJoCo 任务（`5 Simple + 5 Hard`，含 `7-DoF SE(3)` 扰动与 `14-DoF` 双臂同步抓举）**，按**架构设计本身**区分非 JEPA **`Baseline`**、具身专才 **`Specialist`** 与领域无关通用世界模型 **`Generalist *`** 做统一对比（延迟按各 JSON 实测硬件标注）：
 
 | 角色标注 | 方法（`*` = 通用世界模型架构） | `Simple (5T)` | `Hard (5T)` | **`SR Acc%`** | `OOD / 未见%` | 延迟 | 关键结论 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Specialist`** | **JAM-Small（`DINOv3-S + SigLIP`）** | **74.4%** | **63.9%** | **`68.6%`** | **`59.2%`** | `21.8 ms` | **PR #2 新总榜与 OOD 双第一**（纯双摄 RGB+语言）；`7D-SE3 97.2%`、`14D双臂 55.6%`、`Stack 41.7%` |
-| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | 从头训练第一；具身 WAM `CausalLock Door 83.3%`、`CamShift 52.8%` |
-| **`Baseline`** | **Flow-Diffusion（`8-Step`）** | 52.8% | **36.7%** | **`43.9%`** | 33.3% | `2.92 ms` | 领跑 `7D-SE3 69.4%` 与 `14D双臂 27.8%`；未见反义跌至 `25%` |
-| **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | 具身 WAM 拿下 `HazardZone 83.3%` 第一、`14D双臂 22.2%` |
-| **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | **67.2%** | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | 统治 `Simple-5T`（`Distractor 69.4%`、`Bifurc 100%`、`Occlusion 66.7%`） |
-| **`Generalist *`** | **LeWM `*`（`SIGReg` 无 EMA）** | 42.8% | 28.3% | **`34.8%`** | 32.5% | **`2.00 ms`** | 全场最快（`500 Hz`），拿下 `Stack 27.8%` 与 `Clutter 66.7%` 双第一 |
-| **`Generalist *`** | **LatentLab · HA-CALI + GRU `*`** | 39.4% | 13.9% | **`25.4%`** | 24.6% | `2.53 ms` | 跨领域通才 `97%` OOD 保持，`HazardZone / Occlusion / Door / Clutter` 均胜 Baseline |
+| **`Specialist`** | **WAE（`Flow-Steer` · PR #4 · 0-Reg/0-EMA）** | 97.2% | **65.0%** | **`79.5%`** | **`67.1%`** | `9.49 ms` *(6000 Ada)* | **PR #4 纯从头零正则新第一**：`Stack 80.6%`、`SE3-7D 94.4%`、`Distractor/Bifurc/Occl 100%` |
+| **`Specialist`** | **WAE（`1-Shot` · PR #4 · 0-Reg/0-EMA）** | **97.8%** | 64.4% | **`79.4%`** | **`67.1%`** | `5.26 ms` *(6000 Ada)* | 同权重单次前向、`Simple 97.8%`、`CamShift 100%`、`100%` 安全 |
+| **`Specialist`** | **JAM-Small（PR #2 · `DINOv3-S + SigLIP`）** | 74.4% | 63.9% | **`68.6%`** | `59.2%` | `21.8 ms` | 预训练视觉 WAM 第一（纯双摄 RGB+语言无本体）；`7D-SE3 97.2%`、`14D双臂 55.6%` |
+| **`Specialist`** | **GramReg-WAM（PR #3 · `1-Step PRAG-Reflow`）** | 56.1% | 50.0% | **`52.7%`** | 44.2% | `7.00 ms` *(3090)* | **PR #3 卡尔曼 Gramian + 单步 Reflow**：`Clutter 75.0%` #1、`Stack 50.0%`、`SE3-7D 66.7%` |
+| **`Specialist`** | **GramReg-WAM（PR #3 · `+PRAG-Steer MPC`）** | 57.2% | 48.3% | **`52.3%`** | 46.2% | `13.2 ms` *(3090)* | PR #3 MPC 转向版本，OOD 进一步提升至 `46.2%` |
+| **`Specialist`** | **LeWAM（`+Noise-Steer MPC`）** | 58.3% | 34.4% | **`45.2%`** | `37.9%` | `6.32 ms` | 具身 WAM `CausalLock Door 83.3%` 全场第一、`CamShift 52.8%` |
+| **`Baseline`** | **Flow-Diffusion（`8-Step`）** | 52.8% | 36.7% | **`43.9%`** | 33.3% | `2.92 ms` | 非 JEPA 基线；`7D-SE3 69.4%`，未见反义跌至 `25%` |
+| **`Specialist`** | **LeWAM（`Flow-JEPA` 直出）** | 60.6% | 28.3% | **`42.8%`** | 32.1% | `4.25 ms` | `HazardZone 83.3%`、`14D双臂 22.2%` |
+| **`Generalist *`** | **DINO-WM `*`（冻结 `DINOv2`）** | 67.2% | 18.3% | **`40.3%`** | 33.3% | `6.91 ms` | 通用冻结底座 `Simple-5T` 领先（`Bifurc 100%`、`Occlusion 66.7%`） |
+| **`Generalist *`** | **LeWM + GramReg `*`（PR #3 · `KalmanBelief`）** | 36.1% | 38.9% | **`37.6%`** | 34.2% | `6.87 ms` *(3090)* | **从头训练通用 `Generalist *` `Hard-5T` 与 `OOD` 双第一**（`Door 61.1%`、`14D双臂 36.1%`） |
+| **`Generalist *`** | **LeWM `*`（`SIGReg` 无 EMA）** | 42.8% | 28.3% | **`34.8%`** | 32.5% | **`2.00 ms`** | 全场最快（`500 Hz`），`Clutter 66.7%` |
+| **`Generalist *`** | **LatentLab · HA-CALI + GRU `*`** | 39.4% | 13.9% | **`25.4%`** | 24.6% | `2.53 ms` | 跨领域通才 `97%` OOD 保持 |
 | **`Generalist *`** | **TD-MPC2 `*`（`SimNorm` MPPI）** | 31.1% | 0.6% | **`14.3%`** | 10.4% | `3.87 ms` | `WipeHaz 63.9%`、`Bifurc 91.7%` |
 | **`Specialist`** | **INTACT-Zero（社区版 · 语言）** | 11.7% | 0.0% | **`5.2%`** | 5.8% | `2.84 ms` | 未见反义改写 **`50.0% → 50.0%`** 零掉点 |
 | `Specialist` | INTACT-Zero（社区版 · 视觉） | 8.3% | 0.6% | `4.1%` | 3.3% | `2.28 ms` | `439 Hz` 高频直出，`7D-SE3` 破零（`2.8%`） |
+
+> **社区提交提醒**：自报新成绩请务必按照 **[`docs/SUBMISSION_RULES.md`](SUBMISSION_RULES.md)** 同时提交 **完整 3-Seed 运行日志（Logs）** 与 **逐任务/逐种子细节 JSON** 以便独立复核。
