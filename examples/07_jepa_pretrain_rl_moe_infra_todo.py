@@ -1,5 +1,7 @@
 """Single-File Reference & Preliminary Probe: JEPA Pretrain Infra, Latent-GRPO RL Infra & MoE-JEPA.
 
+Status: Blueprint / Unit-Tested Dry-Run & Single-Node Micro-Probe (`v17` / `v17b`; multi-node 1.1B-3.8B scaling open).
+
 Demonstrates in ~5 seconds (without heavy large-scale training) the four open-source infrastructure
 pillars designed for scaling Action/Video-JEPA beyond single-node preliminary baselines:
 

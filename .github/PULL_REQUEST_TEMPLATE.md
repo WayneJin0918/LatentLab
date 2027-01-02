@@ -1,19 +1,16 @@
 ## Summary
-<!-- Briefly describe what this PR contributes under the 4-Lock Fair Comparison Protocol. -->
 
-- [ ] **Question 1 (`Why JEPA?`)** — New "JEPA-Breaker" probe, fair external baseline adapter, `<3 ms` compiled CEM (`NEXT-05`), or `PLUGIN-01`
-- [ ] **Question 2 (`What JEPA?`)** — Next-gen architecture fix (`NEXT-01` Object-Slots / `NEXT-02` Stochastic / `NEXT-03` Jump-JEPA / `NEXT-04` SLAM-JEPA)
-- [ ] **Community Co-Scaling (`SCALE-01`–`SCALE-04`)** — Foundation LoRA, `ManiSkill3`/`LIBERO`, `BrowserGym`, `Waymax` / `ARC-AGI-2`
-- [ ] **Clean Negative Result / Repo Hygiene / Docs / Tests**
+<!-- Briefly describe what this PR adds: new domain solver, diagnostic Sim-Hard task, anti-collapse regularizer, or bugfix/docs. -->
 
-## 4-Lock Fair Comparison Disclosure (Required for Benchmark PRs)
-- **Lock 1 · Transition / Step Budget & Seeds:** (e.g., locked `18,000` offline transitions, `50` eval seeds)
-- **Lock 2 · Provenance Tag:** `Classical` / `RL Online` / `RL Offline` / `From-Scratch JEPA` / `Frozen Backbone + Scratch Predictor` / `Zero-Shot or LoRA VLM`
-- **Lock 3 · Speed + Safety + Collapse Accounting:** (`SR % ± 95% CI`, `ms/step & Hz`, `Train/Eval Crashes`, `CollapseGuard` report)
-- **Lock 4 · Raw JSON Output:** (e.g., `benchmarks/v08_<track>_<name>.json`)
+## Contribution Type
 
-## Pre-Submit Checklist
-- [ ] `ruff check latentlab/ latentbench/ tests/ scripts/` passes with 0 errors
-- [ ] `python scripts/run_latentlab.py --smoke-all` and `pytest -v tests/` pass on CPU
-- [ ] No hardcoded personal paths (e.g. `/pfs/`, `/root/`, `/home/`)
-- [ ] No model checkpoints (`.pt` / `.safetensors`), `data_cache/`, or large videos committed
+- [ ] **Score Submission** (`LatentBench-Robo` / `LatentBench-CUA` / `LatentBench-Gaming` / `Anti-Collapse Zoo`) — follow [`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)
+- [ ] **New Diagnostic Task / Solver Adapter / Next-Gen JEPA Module**
+- [ ] **Infrastructure / Docs / Bugfix**
+
+## 4-Lock & Hygiene Checklist
+
+- [ ] **Local Gates Green:** `ruff check latentlab/ latentbench/ examples/ tests/ scripts/` and `pytest -v tests/` pass locally.
+- [ ] **Lean Git History:** Zero `.pt` / `.safetensors` checkpoints, `data_cache/`, or hardcoded local paths committed; existing `benchmarks/*.json` files untouched.
+- [ ] *(If reporting scores)* **3-Seed Raw JSON Verified:** Added a new immutable `benchmarks/<version>_<track>_<method>.json` across seeds `[42, 123, 2026]` with `CollapseGuard` metrics, and passed `latentbench --verify-submission benchmarks/<your_file>.json`.
+- [ ] *(If reporting scores)* **Full Run Logs & Repro Runner Attached:** Included plain-text 3-seed logs (`docs/<track>/<method>/logs/` or PR attachment), standalone runner (`--quick` + full 3-seed), and method card (`docs/<track>/<method>/README.md`).

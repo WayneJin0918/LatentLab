@@ -14,9 +14,13 @@ We value **diagnostic clarity and strict fairness** over leaderboard numbers:
 
 ## Quick Verification Before Opening a PR
 
+> Reporting benchmark scores? Read **[`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)** first (3-seed logs + per-task JSON required).
+
 ```bash
 pip install -e ".[dev]"
-ruff check latentlab/ latentbench/ tests/ scripts/
+latentbench --doctor
+latentbench --verify-submission benchmarks/<your_new_run>.json   # when adding a score JSON
+ruff check latentlab/ latentbench/ examples/ tests/ scripts/
 pytest -v tests/
 ```
 

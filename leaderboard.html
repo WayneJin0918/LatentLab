@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leaderboard | LatentLab</title>
+  <meta name="description" content="LatentBench interactive leaderboards: Robo Track 2 (Platonic & Action Generalization), Robo Track 1 (SFT), Cross-Paradigm Generalist, and 16-Method Anti-Collapse Zoo." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <link rel="icon" type="image/png" href="assets/icon_latentlab.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="assets/leaderboard_data.js"></script>
+  <style>
+    @font-face {
+      font-family: "Hanken Grotesk Local";
+      src: url("assets/fonts/HankenGrotesk.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono Local";
+      src: url("assets/fonts/JetBrainsMono.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+    :root {
+      --paper: #FFFFFF;
+      --paper-subtle: #FAFAFB;
+      --ink: #111315;
+      --ink-2: #525860;
+      --ink-3: #858C94;
+      --rule: #EAECEF;
+      --rule-strong: #D6DAE0;
+      --accent: #1A73E8;
+      --accent-ink: #174EA6;
+      --accent-bg: #E8F0FE;
+      --emerald: #1F9D55;
+      --emerald-bg: #E6F4EA;
+      --terra: #C96442;
+      --terra-bg: #FDF2EE;
+      --gutter: 28px;
+      --max-w: 1040px;
+      --font-sans: "Hanken Grotesk", "Hanken Grotesk Local", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "JetBrains Mono Local", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [data-en] { display: none; }
+    html[data-lang="en"] [data-zh] { display: none; }
+    html[data-lang="en"] [data-en] { display: revert; }
+
+    .site-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .site-bar-inner {
+      max-width: calc(var(--max-w) + 2 * var(--gutter));
+      margin: 0 auto;
+      min-height: 60px;
+      padding: 0 var(--gutter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand-link span { color: var(--accent); }
+    .brand-link img { height: 22px; width: auto; display: block; }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .top-nav a { color: var(--ink-2); white-space: nowrap; transition: color 0.15s ease; }
+    .top-nav a:hover, .top-nav a.is-current { color: var(--ink); }
+    .top-nav a.is-current { font-weight: 600; }
+    .nav-sep { width: 1px; height: 14px; background: var(--rule-strong); flex-shrink: 0; }
+    .lang-switch { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-3); }
+    .lang-switch button {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 2px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+    }
+    .lang-switch button.on { color: var(--ink); font-weight: 600; }
+
+    .page {
+      max-width: calc(var(--max-w) + 2 * var(--gutter));
+      margin: 0 auto;
+      padding: 52px var(--gutter) 92px;
+    }
+    .hero h1 {
+      font-size: clamp(30px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin: 0 0 12px;
+    }
+    .standfirst {
+      font-size: 16.5px;
+      color: var(--ink-2);
+      max-width: 760px;
+      margin: 0 0 28px;
+    }
+    .standfirst a { color: var(--accent-ink); font-weight: 500; }
+    .standfirst a:hover { text-decoration: underline; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .kpi-card {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 15px 17px;
+      background: var(--paper-subtle);
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi-lbl { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+    .kpi-src { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); margin-top: 5px; }
+
+    .suite-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .suite-btn {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .suite-btn:hover { border-color: var(--rule-strong); color: var(--ink); }
+    .suite-btn.on {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--paper-subtle);
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .pill-btn.on {
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      border-color: #C2D7FC;
+    }
+    .search-input {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      padding: 6px 12px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 8px;
+      min-width: 210px;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    .suite-desc {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      margin: 0 0 14px;
+    }
+
+    .tb-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 10px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--paper-subtle);
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      user-select: none;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--ink); }
+    th.num, td.num { text-align: right; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #F8FAFD; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .b-scratch { background: var(--emerald-bg); color: var(--emerald); }
+    .b-pretrained { background: var(--accent-bg); color: var(--accent-ink); }
+    .b-vlm { background: #F3E8FD; color: #6B21A8; }
+    .b-baseline { background: #F1F3F5; color: var(--ink-2); }
+    .b-warn { background: var(--terra-bg); color: var(--terra); }
+    .json-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-ink);
+    }
+    .json-link:hover { text-decoration: underline; }
+
+    .boundary-note {
+      margin-top: 28px;
+      padding: 16px 20px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--paper-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .boundary-note a {
+      font-weight: 600;
+      color: var(--accent-ink);
+      white-space: nowrap;
+    }
+
+    .cmd-strip {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cmd-strip code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .copy-btn {
+      border: 1px solid var(--rule-strong);
+      background: var(--paper-subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+
+    .hub-footer {
+      margin-top: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+    .footer-links { display: inline-flex; align-items: center; gap: 20px; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 820px) {
+      .page { padding: 36px 20px 72px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .site-bar-inner { padding: 10px 18px; flex-wrap: wrap; gap: 8px 14px; }
+      .top-nav { width: 100%; justify-content: space-between; gap: 10px; font-size: 13px; }
+      .nav-sep { display: none; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-bar">
+    <div class="site-bar-inner">
+      <a class="brand-link nav-lang" href="index.html">
+        <img src="assets/icon_latentlab.png" alt="LatentLab" />
+        <div>Latent<span>Lab</span></div>
+      </a>
+      <nav class="top-nav">
+        <a class="nav-lang" href="index.html"><span data-zh>博客</span><span data-en>Blog</span></a>
+        <a class="nav-lang is-current" href="leaderboard.html"><span data-zh>榜单</span><span data-en>Leaderboard</span></a>
+        <a class="nav-lang" href="examples.html"><span data-zh>示例</span><span data-en>Examples</span></a>
+        <a class="nav-lang" href="roadmap.html"><span data-zh>路线图</span><span data-en>Roadmap</span></a>
+        <a href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <span class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="btnZh" class="on">中</button>
+          <span>/</span>
+          <button type="button" id="btnEn">EN</button>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h1 data-zh>LatentBench 实证排行榜</h1>
+      <h1 data-en>LatentBench Verified Leaderboards</h1>
+      <p class="standfirst" data-zh>
+        所有数据均由仓库 <code>benchmarks/*.json</code>（3 独立随机种子 <code>42, 123, 2026</code> + 4-Lock 公平协议）自动同步生成，点击列标题可排序，每行均可直接溯源至原始 JSON。提分规范见 <a href="https://github.com/WayneJin0918/LatentLab/blob/main/docs/SUBMISSION_RULES.md" target="_blank" rel="noopener">SUBMISSION_RULES.md ↗</a>。
+      </p>
+      <p class="standfirst" data-en>
+        Generated directly from immutable 3-seed (<code>42, 123, 2026</code>) logs under <code>benchmarks/*.json</code> under the 4-Lock protocol. Click any numeric column header to sort, or inspect each row's raw JSON ledger. Submission rules: <a href="https://github.com/WayneJin0918/LatentLab/blob/main/docs/SUBMISSION_RULES.md" target="_blank" rel="noopener">SUBMISSION_RULES.md ↗</a>.
+      </p>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiJsonCount">52</div>
+        <div class="kpi-lbl"><span data-zh>已归档原始实验 JSON</span><span data-en>Archived Raw JSON Runs</span></div>
+        <div class="kpi-src">From benchmarks/*.json</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">4 Locks × 3 Seeds</div>
+        <div class="kpi-lbl"><span data-zh>数据 / 种子 / 来源 / CollapseGuard</span><span data-en>Data · Seeds · Provenance · CollapseGuard</span></div>
+        <div class="kpi-src">Seeds: 42, 123, 2026</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">21 / 16 Models</div>
+        <div class="kpi-lbl"><span data-zh>Robo Track 2 主榜 / Track 1 SFT</span><span data-en>Robo Track 2 Primary / Track 1 SFT</span></div>
+        <div class="kpi-src">v21–v27 · 3D MuJoCo</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiZooCount">16</div>
+        <div class="kpi-lbl"><span data-zh>防坍缩算子同预算对照</span><span data-en>Anti-Collapse Regularizers</span></div>
+        <div class="kpi-src">v16 + PR #3 v21b</div>
+      </div>
+    </section>
+
+    <div class="suite-tabs" role="tablist">
+      <button type="button" class="suite-btn on" data-suite="robo_track2">
+        <span data-zh>Robo Track 2 · 表征与泛化主榜 (P1–P6)</span>
+        <span data-en>Robo Track 2 · Primary Generalization (P1–P6)</span>
+      </button>
+      <button type="button" class="suite-btn" data-suite="robo_track1">
+        <span data-zh>Robo Track 1 · 统一 SFT (10 任务)</span>
+        <span data-en>Robo Track 1 · Unified SFT (10 Tasks)</span>
+      </button>
+      <button type="button" class="suite-btn" data-suite="generalist">
+        <span data-zh>跨范式总榜 (Why JEPA)</span>
+        <span data-en>Cross-Paradigm Suite (Why JEPA)</span>
+      </button>
+      <button type="button" class="suite-btn" data-suite="anti_collapse_zoo">
+        <span data-zh>防坍缩消融 (16 算子)</span>
+        <span data-en>Anti-Collapse Zoo (16 Methods)</span>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <div class="filter-pills">
+        <button type="button" class="pill-btn on" data-bucket="all"><span data-zh>全部来源</span><span data-en>All Provenance</span></button>
+        <button type="button" class="pill-btn" data-bucket="scratch"><span data-zh>纯从头 (From-Scratch)</span><span data-en>From-Scratch</span></button>
+        <button type="button" class="pill-btn" data-bucket="pretrained"><span data-zh>预训练底座 (Pretrained)</span><span data-en>Pretrained Backbone</span></button>
+        <button type="button" class="pill-btn" data-bucket="vlm"><span data-zh>VLM / VLM+JEV</span><span data-en>VLM / VLM+JEV</span></button>
+        <button type="button" class="pill-btn" data-bucket="baseline"><span data-zh>非 JEPA / 代码参考线</span><span data-en>Non-JEPA / Code Ref</span></button>
+      </div>
+      <input type="search" id="searchBox" class="search-input" placeholder="Filter methods..." />
+    </div>
+
+    <p class="suite-desc" id="suiteDesc"></p>
+
+    <div class="tb-wrap">
+      <table>
+        <thead id="tbHead"></thead>
+        <tbody id="tbBody"></tbody>
+      </table>
+    </div>
+
+    <div class="cmd-strip">
+      <code>pip install latent-lab-native &amp;&amp; latentbench --leaderboard --track robo</code>
+      <button class="copy-btn" type="button" data-copy="pip install latent-lab-native && latentbench --leaderboard --track robo">
+        <span data-zh>复制 CLI 命令</span><span data-en>Copy CLI</span>
+      </button>
+    </div>
+
+    <div class="boundary-note">
+      <div>
+        <b data-zh>实证闭环 vs. 扩展蓝图分层：</b>
+        <b data-en>Verified Results vs. Scaling Blueprints:</b>
+        <span data-zh>本页仅收录已完成 3-Seed 闭环验证的实测记录；1.1B–3.8B Dense/MoE、Pretrain Infra 与异步 Dyna 扩展蓝图位于共建路线图。</span>
+        <span data-en>This page lists only 3-seed verified runs. Open 1.1B–3.8B Dense/MoE and distributed scaling blueprints live on the Roadmap.</span>
+      </div>
+      <a class="nav-lang" href="roadmap.html"><span data-zh>查看开放 TODO 与扩展蓝图 →</span><span data-en>View Blueprints &amp; Open TODOs →</span></a>
+    </div>
+
+    <footer class="hub-footer">
+      <span>LatentLab · Apache-2.0</span>
+      <div class="footer-links">
+        <a class="nav-lang" href="index.html"><span data-zh>博客</span><span data-en>Blog</span></a>
+        <a class="nav-lang" href="examples.html"><span data-zh>示例</span><span data-en>Examples</span></a>
+        <a class="nav-lang" href="roadmap.html"><span data-zh>路线图</span><span data-en>Roadmap</span></a>
+        <a href="https://github.com/WayneJin0918/LatentLab" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const root = document.documentElement;
+      const DATA = window.LATENTLAB_LEADERBOARD_DATA || { meta: {}, robo_track2: [], robo_track1: [], generalist: [], anti_collapse_zoo: [] };
+      const GH_BLOB = "https://github.com/WayneJin0918/LatentLab/blob/main/";
+
+      if (DATA.meta && DATA.meta.benchmark_json_count) {
+        document.getElementById("kpiJsonCount").textContent = String(DATA.meta.benchmark_json_count);
+      }
+      if (DATA.meta && DATA.meta.anti_collapse_methods) {
+        document.getElementById("kpiZooCount").textContent = String(DATA.meta.anti_collapse_methods);
+      }
+
+      const SUITES = {
+        robo_track2: {
+          defaultSort: "primary",
+          descZh: "纯 3D MuJoCo 高层语义与零样本泛化（P1–P6）：综合主分 = 70% 具身动作控制与展开动力学 + 30% 无本体柏拉图表征（arXiv:2405.07987）。非神经代码策略在世界模型表征列记为 N/A。",
+          descEn: "Pure-3D MuJoCo high-level semantic control & generalization (P1–P6): Primary = 70% Embodied Action & Rollout Dynamics + 30% Proprio-Free Platonic Geometry (arXiv:2405.07987). Non-neural code policy is N/A on world-model columns.",
+          cols: [
+            { key: "name", zh: "模型 / 方法", en: "Method" },
+            { key: "role", zh: "角色与来源", en: "Provenance / Role" },
+            { key: "primary", zh: "Primary 主分", en: "Primary", num: true, bold: true },
+            { key: "id_sr", zh: "ID-SR%", en: "ID-SR%", num: true },
+            { key: "gen_sr", zh: "零样本 GenSR%", en: "GenSR%", num: true },
+            { key: "sem_causal", zh: "语义/因果%", en: "Sem/Caus%", num: true },
+            { key: "r2", zh: "R²(H1→4)%", en: "R²(H1→4)%", num: true },
+            { key: "platonic", zh: "无本体 Plat%", en: "PlatVis%", num: true },
+            { key: "source", zh: "账本溯源", en: "Ledger" }
+          ]
+        },
+        robo_track1: {
+          defaultSort: "sr_acc",
+          descZh: "统一 Robo-Std 协议（每任务 2,400 步 seed=42 数据 × 540 步 SFT × 3 种子），覆盖 5 Simple + 5 Hard 3D MuJoCo 操作任务（含 7-DoF SE(3) 与 14-DoF 双臂）。",
+          descEn: "Locked Robo-Std Per-Task SFT protocol (2,400 seed-42 transitions/task × 540 updates × 3 seeds) across 5 Simple + 5 Hard 3D MuJoCo tasks (incl. 7-DoF SE(3) & 14-DoF Bimanual).",
+          cols: [
+            { key: "name", zh: "模型 / 方法", en: "Method" },
+            { key: "role", zh: "角色与范式", en: "Role / Regime" },
+            { key: "sr_acc", zh: "SR Acc%", en: "SR Acc%", num: true, bold: true },
+            { key: "simple_sr", zh: "Simple%", en: "Simple%", num: true },
+            { key: "hard_sr", zh: "Hard%", en: "Hard%", num: true },
+            { key: "ood_sr", zh: "OOD%", en: "OOD%", num: true },
+            { key: "latency_ms", zh: "延迟 (ms)", en: "Latency (ms)", num: true, ascDefault: true },
+            { key: "collapse_ok", zh: "CollapseGuard", en: "CollapseGuard" },
+            { key: "source", zh: "账本溯源", en: "Ledger" }
+          ]
+        },
+        generalist: {
+          defaultSort: "overall",
+          descZh: "跨领域 4 支柱（Robo / CUA / Gaming / Grounding）综合评测：对比非 JEPA 守门线、少步蒸馏 1B DiT、Qwen3.5-2B + JEV 规划头与 512× 编译并行 JEPA。",
+          descEn: "Cross-domain 4-pillar suite (Robo / CUA / Gaming / Grounding): comparing non-JEPA pass lines, distilled Few-Step 1B DiT, Qwen3.5-2B + JEV planning head, and 512× parallel JEPA.",
+          cols: [
+            { key: "name", zh: "方法 / 基线", en: "Method / Baseline" },
+            { key: "regime", zh: "作用域与训练范式", en: "Scope / Regime" },
+            { key: "overall", zh: "Overall 总分", en: "Overall", num: true, bold: true },
+            { key: "sr_acc", zh: "SR Acc%", en: "SR Acc%", num: true },
+            { key: "simple_sr", zh: "Simple%", en: "Simple%", num: true },
+            { key: "hard_sr", zh: "Hard%", en: "Hard%", num: true },
+            { key: "speed", zh: "速度分", en: "Speed", num: true },
+            { key: "robust", zh: "鲁棒分", en: "Robust", num: true },
+            { key: "source", zh: "账本溯源", en: "Ledger" }
+          ]
+        },
+        anti_collapse_zoo: {
+          defaultSort: "clean_sr",
+          descZh: "相同骨干与两阶段预算下的 16 种防坍缩算子对照：重点观察无正则基线的 Fake-eRank 陷阱（Std=0.0002 但 eRank=48.8）以及可控方差比 Ctrl-Var%。",
+          descEn: "Matched-backbone 16-method anti-collapse ablation: highlighting the Fake-eRank trap on dead encoders (Std=0.0002 yet eRank=48.8) and controllable variance ratio (Ctrl-Var%).",
+          cols: [
+            { key: "name", zh: "防坍缩算子", en: "Regularizer" },
+            { key: "family", zh: "类别族系", en: "Family" },
+            { key: "clean_sr", zh: "Clean 均分%", en: "Clean SR%", num: true, bold: true },
+            { key: "ood_sr", zh: "干扰 OOD%", en: "OOD SR%", num: true },
+            { key: "grasp_3d", zh: "3D 抓取%", en: "3D Grasp%", num: true },
+            { key: "ctrl_var", zh: "Ctrl-Var%", en: "Ctrl-Var%", num: true },
+            { key: "std", zh: "潜空间 Std", en: "Latent Std", num: true },
+            { key: "erank", zh: "eRank", en: "eRank", num: true },
+            { key: "source", zh: "账本溯源", en: "Ledger" }
+          ]
+        }
+      };
+
+      let activeSuite = "robo_track2";
+      let activeBucket = "all";
+      let sortKey = SUITES[activeSuite].defaultSort;
+      let sortDesc = true;
+      let query = "";
+
+      function isEn() { return root.getAttribute("data-lang") === "en"; }
+
+      function bucketBadgeClass(b) {
+        if (b === "pretrained") return "b-pretrained";
+        if (b === "vlm") return "b-vlm";
+        if (b === "baseline") return "b-baseline";
+        return "b-scratch";
+      }
+
+      function fmtNum(v, decimals) {
+        if (v === null || v === undefined) return '<span style="color:var(--ink-3)">N/A</span>';
+        return Number(v).toFixed(decimals === undefined ? 1 : decimals);
+      }
+
+      function renderTable() {
+        const spec = SUITES[activeSuite];
+        document.getElementById("suiteDesc").textContent = isEn() ? spec.descEn : spec.descZh;
+
+        const thead = document.getElementById("tbHead");
+        const trH = document.createElement("tr");
+        spec.cols.forEach(c => {
+          const th = document.createElement("th");
+          const classes = [];
+          if (c.num) classes.push("num", "sortable");
+          th.className = classes.join(" ");
+          let arrow = "";
+          if (c.num && sortKey === c.key) arrow = sortDesc ? " ↓" : " ↑";
+          th.textContent = (isEn() ? c.en : c.zh) + arrow;
+          if (c.num) {
+            th.addEventListener("click", () => {
+              if (sortKey === c.key) {
+                sortDesc = !sortDesc;
+              } else {
+                sortKey = c.key;
+                sortDesc = !c.ascDefault;
+              }
+              renderTable();
+            });
+          }
+          trH.appendChild(th);
+        });
+        thead.innerHTML = "";
+        thead.appendChild(trH);
+
+        let rows = (DATA[activeSuite] || []).slice();
+        if (activeBucket !== "all") {
+          rows = rows.filter(r => r.bucket === activeBucket);
+        }
+        if (query) {
+          const q = query.toLowerCase();
+          rows = rows.filter(r => JSON.stringify(r).toLowerCase().indexOf(q) !== -1);
+        }
+
+        rows.sort((a, b) => {
+          const va = a[sortKey];
+          const vb = b[sortKey];
+          if (va === null || va === undefined) return 1;
+          if (vb === null || vb === undefined) return -1;
+          return sortDesc ? (vb - va) : (va - vb);
+        });
+
+        const tbody = document.getElementById("tbBody");
+        tbody.innerHTML = "";
+        rows.forEach((r, idx) => {
+          const tr = document.createElement("tr");
+          spec.cols.forEach(c => {
+            const td = document.createElement("td");
+            if (c.num) td.className = "num";
+            if (c.key === "name") {
+              td.innerHTML = `<span style="color:var(--ink-3);font-size:12px;margin-right:6px;">#${idx + 1}</span><b>${r.name}</b>`;
+            } else if (c.key === "role" || c.key === "regime" || c.key === "family") {
+              const label = r[c.key] || "";
+              td.innerHTML = `<span class="badge ${bucketBadgeClass(r.bucket)}">${label}</span>`;
+            } else if (c.key === "collapse_ok") {
+              if (r.collapse_ok === null) {
+                td.innerHTML = '<span style="color:var(--ink-3)">N/A</span>';
+              } else {
+                td.innerHTML = '<span class="badge b-scratch">PASS (0% Dead)</span>';
+              }
+            } else if (c.key === "erank" && r.fake_erank) {
+              td.innerHTML = `${fmtNum(r.erank, 1)} <span class="badge b-warn">Fake</span>`;
+            } else if (c.key === "std") {
+              td.innerHTML = fmtNum(r.std, 4);
+            } else if (c.key === "latency_ms") {
+              td.innerHTML = fmtNum(r.latency_ms, 2);
+            } else if (c.key === "source") {
+              const shortSrc = r.source.replace("benchmarks/", "").replace(".json", "");
+              td.innerHTML = `<a class="json-link" href="${GH_BLOB}${r.source}" target="_blank" rel="noopener">${shortSrc.slice(0, 18)}… ↗</a>`;
+            } else {
+              const valHtml = fmtNum(r[c.key], 1);
+              td.innerHTML = c.bold ? `<b>${valHtml}</b>` : valHtml;
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.querySelectorAll(".suite-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".suite-btn").forEach(b => b.classList.remove("on"));
+          btn.classList.add("on");
+          activeSuite = btn.dataset.suite;
+          sortKey = SUITES[activeSuite].defaultSort;
+          sortDesc = true;
+          renderTable();
+        });
+      });
+
+      document.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("on"));
+          btn.classList.add("on");
+          activeBucket = btn.dataset.bucket;
+          renderTable();
+        });
+      });
+
+      document.getElementById("searchBox").addEventListener("input", e => {
+        query = e.target.value.trim();
+        renderTable();
+      });
+
+      document.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          navigator.clipboard.writeText(btn.dataset.copy).then(() => {
+            const old = btn.innerHTML;
+            btn.textContent = isEn() ? "Copied ✓" : "已复制 ✓";
+            setTimeout(() => { btn.innerHTML = old; }, 1400);
+          });
+        });
+      });
+
+      function applyLang(lang, updateUrl) {
+        const en = lang === "en";
+        root.setAttribute("data-lang", en ? "en" : "zh");
+        root.setAttribute("lang", en ? "en" : "zh-CN");
+        document.getElementById("btnEn").classList.toggle("on", en);
+        document.getElementById("btnZh").classList.toggle("on", !en);
+        document.getElementById("searchBox").placeholder = en ? "Filter methods..." : "搜索模型或算子...";
+        document.querySelectorAll("a.nav-lang").forEach(a => {
+          const base = a.getAttribute("href").split("?")[0];
+          a.setAttribute("href", `${base}?lang=${en ? "en" : "zh"}`);
+        });
+        if (updateUrl && window.history && window.history.replaceState) {
+          const u = new URL(window.location.href);
+          u.searchParams.set("lang", en ? "en" : "zh");
+          window.history.replaceState({}, "", u.toString());
+        }
+        renderTable();
+      }
+
+      document.getElementById("btnZh").addEventListener("click", () => applyLang("zh", true));
+      document.getElementById("btnEn").addEventListener("click", () => applyLang("en", true));
+      const init = new URLSearchParams(window.location.search).get("lang");
+      applyLang(init === "en" ? "en" : "zh", false);
+    })();
+  </script>
+</body>
+</html>

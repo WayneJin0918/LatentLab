@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from latentbench import (
     COMMUNITY_HARD_CALL_TASKS,
+    CUSTOM_DOMAIN_SOLVER_REGISTRY,
     CUSTOM_SOLVER_REGISTRY,
     CUSTOM_TASK_REGISTRY,
     CUSTOM_TASK_TIERS,
@@ -30,6 +31,7 @@ from latentbench import (
     LatentBenchEntry,
     load_official_leaderboard,
     register_benchmark_task,
+    register_domain_solver,
     register_jepa_solver,
     run_toy_training_probe,
 )
@@ -69,6 +71,14 @@ def main() -> None:
             HazardAwareHJEPAConfig(action_dim=action_dim, latent_dim=192, n_layers=2, n_heads=6)
         ),
     )
+    # Plug a domain-specialized solver directly into a vertical sub-benchmark (`robo` | `cua` | `gaming`)
+    register_domain_solver(
+        name="my_custom_robo_wm",
+        domain="robo",
+        builder=lambda action_dim=7: HazardAwareHJEPA(
+            HazardAwareHJEPAConfig(action_dim=action_dim, latent_dim=192, n_layers=2, n_heads=6)
+        ),
+    )
 
     submission = LatentBenchEntry(
         key="community_hard_submission_demo",
@@ -95,8 +105,10 @@ def main() -> None:
     probe_stats = run_toy_training_probe(demo_model.encode, demo_model.predict_next, batch_size=16, action_dim=4)
     print(f"\n[Tier-1 Toy Training Probe] {probe_stats}")
     print(f"Registered Hard-Frontier tasks: {CUSTOM_TASK_TIERS} | solvers: {list(CUSTOM_SOLVER_REGISTRY)}")
+    print(f"Registered Robo domain solvers: {list(CUSTOM_DOMAIN_SOLVER_REGISTRY['robo'])}")
     print(f"Sample community submission Overall: {submission.overall:.1f} / 100 (Beats Gate: {submission.overall > pass_gate_overall})")
     assert "gaming/dungeon_double_sentinel_hard_v1" in CUSTOM_TASK_REGISTRY
+    assert "my_custom_robo_wm" in CUSTOM_DOMAIN_SOLVER_REGISTRY["robo"]
 
 
 if __name__ == "__main__":

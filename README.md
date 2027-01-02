@@ -19,10 +19,15 @@
   <a href="#news">News</a> ·
   <a href="#latentbench-robo-track-2--primary-representation--generalization">Robo Track 2</a> ·
   <a href="#latentbench-robo-track-1-unified-sft-leaderboard">Robo Track 1</a> ·
+  <a href="https://waynejin0918.github.io/LatentLab/leaderboard.html?lang=en">Interactive Leaderboard</a> ·
   <a href="docs/SUBMISSION_RULES.md">Submit &amp; Verify</a> ·
   <a href="#key-findings">Key Findings</a> ·
   <a href="#anti-collapse-zoo">Anti-Collapse Zoo</a> ·
   <a href="examples/README.md">Examples (00–08)</a>
+</p>
+
+<p>
+  <sub><b>Repo:</b> <code>LatentLab</code> &nbsp;·&nbsp; <b>PyPI:</b> <code>latent-lab-native</code> &nbsp;·&nbsp; <b>CLIs:</b> <code>latentbench</code> (leaderboards, <code>--play</code>, <code>--doctor</code>, <code>--verify-submission</code>) &amp; <code>latentlab</code> (probes &amp; theses)</sub>
 </p>
 
 <br />
@@ -60,17 +65,17 @@
 
 ## Play in 30 Seconds
 
-| Goal | Start Here |
-| :--- | :--- |
-| **Play with JEPA in `<10s` (CPU)** | `latentbench --play` · [`examples/README.md`](examples/README.md) (`9` standalone playgrounds `00..08`) |
-| **Benchmark on `LatentBench-Robo` (Track 2 / Track 1)** | [`latentbench-robo/README.md`](latentbench-robo/README.md) · [`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md) |
-| **Read Findings, Infra & Interactive Blogs** | [Live Blog](https://waynejin0918.github.io/LatentLab/?lang=en) · [`docs/RESULTS.md`](docs/RESULTS.md) · [`docs/LatentLab-Infra.md`](docs/LatentLab-Infra.md) |
-| **Contribute a Solver / Diagnostic Task** | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`scripts/README.md`](scripts/README.md) |
+| Environment | Install Command | What Runs Out of the Box | Time |
+| :--- | :--- | :--- | :---: |
+| **CPU / macOS** | `pip install latent-lab-native` | `latentbench --doctor`, `--leaderboard`, `--play 4/6/8`, Anti-Collapse &amp; Toy probes | `< 30s` |
+| **Single CUDA GPU** | `pip install -e ".[dev]"` | All 9 single-file `examples/00..08`, `512×` fleet planner, `<3 ms` BF16 `CUDAGraph` CEM | `1–5 min` |
+| **3D Sim &amp; Browser (`Robo` / `CUA`)** | `pip install -e ".[dev,sim]"` | 3D MuJoCo (`Franka Panda` EGL) &amp; Headless Chromium (`playwright install chromium`) | Track-dependent |
+| **Pretrained Backbones / VLMs** | `pip install -e ".[dev,sim,foundation]"` | `DINO-WM`, `V-JEPA 2-AC`, `Qwen3.5-2B + JEV` LoRA/head evaluation | Track-dependent |
 
 ```bash
 pip install latent-lab-native                    # Or from source: git clone ... && pip install -e ".[dev]"
-latentbench --play                               # Interactive menu of 9 quick-play demos (00..08)
-latentbench --play 8                             # 2s CPU Track 2 playground (P1-P6 + Platonic metrics)
+latentbench --doctor                             # Check Python/PyTorch/CUDA/MuJoCo/Chromium & runnable tracks
+latentbench --play 8                             # 2s CPU Track 2 playground (`--play` lists all 9 demos 00..08)
 latentbench --leaderboard --track robo           # Inspect Track 2 (Primary) + Track 1 (SFT) leaderboards
 ```
 
@@ -265,16 +270,28 @@ Preventing constant collapse (`Std → 0`) is not enough in control: task-agnost
 
 ---
 
-## Scaling Infra &amp; Open TODOs
+## Scaling Blueprints &amp; Experimental Infra (Community Open)
 
-Runnable PyTorch reference modules under [`latentlab/infra/`](latentlab/infra/) for community scaling:
+> **Scope &amp; Maturity Boundary (`Verified` vs. `Blueprint`):** All leaderboards above (`LatentBench-Robo`, 13-model cross-paradigm suite, 16-method Anti-Collapse Zoo) are **3-seed closed-loop verified** with archived JSON logs under [`benchmarks/`](benchmarks/). By contrast, the [`latentlab/infra/`](latentlab/infra/) modules below (paired with [`examples/05_scale_1b_jepa_3stage_todo.py`](examples/05_scale_1b_jepa_3stage_todo.py) and [`examples/07_jepa_pretrain_rl_moe_infra_todo.py`](examples/07_jepa_pretrain_rl_moe_infra_todo.py)) are **unit-tested reference blueprints &amp; single-node mechanism probes** — multi-node `1.1B–3.8B` convergence remains open for community co-exploration ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
 
-| Track | Module | Highlight &amp; Open TODO |
-| :--- | :--- | :--- |
-| **Pretrain Infra** | [`pretrain_infra.py`](latentlab/infra/pretrain_infra.py) | Context-only block masking (`3.39×` ViT speedup), async EMA stream, cross-rank isotropy, and `FSQ` unlabeled-video bridge. **`TODO-PRE-1..2`**: `FlexAttention` packing &amp; web-video streaming. |
-| **Latent RL Infra** | [`rl_infra.py`](latentlab/infra/rl_infra.py) | `429.2k` imagined steps/s (`2,048` GPU worlds, `tanh`-squashed Normal + exact diagonal Gaussian KL): `KL-only` still hacks traps (`99.9%`), `Pessimism-only` cuts traps to `0.5%` (`KL=69.3`), and **`KL + Pessimism`** hits **`0.0%` traps** (`KL=6.2`, `+29.3%` true return over SFT, [`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json)). **`TODO-RL-1..2`**: async Dyna calibration loop. |
-| **Sparse MoE-JEPA** | [`moe_jepa.py`](latentlab/infra/moe_jepa.py) | Shared inertial expert + aux-loss-free Top-K routing (`AuxFreeTopKRouter`, `JS/KL=0.167` regime specialization). **`TODO-MOE-1`**: `Grouped-GEMM` &amp; `EP`. |
-| **1.1B–3.8B Scale** | [`scale_todo.py`](latentlab/infra/scale_todo.py) | FSDP2 / EP blueprints for `Action-JEPA-1.1B-Dense` and `MoE-Action-JEPA-3.8B-A1.1B`. **`TODO-SCALE-1`**: multi-node `Pretrain → HA-CALI LoRA → Latent-GRPO`. |
+| Track | Module | Maturity | Verified Micro-Probe &amp; Open Multi-Node TODO |
+| :--- | :--- | :---: | :--- |
+| **Pretrain Infra** | [`pretrain_infra.py`](latentlab/infra/pretrain_infra.py) | `Micro-Probe + Dry-Run` | Context-only block masking (`3.39×` ViT speedup), async EMA stream, cross-rank isotropy, and `FSQ` unlabeled-video bridge. **`TODO-PRE-1..2`**: `FlexAttention` packing &amp; web-video streaming. |
+| **Latent RL Infra** | [`rl_infra.py`](latentlab/infra/rl_infra.py) | `3-Seed Probe (v17b)` | `429.2k` imagined steps/s (`2,048` GPU worlds, `tanh`-squashed Normal + exact diagonal Gaussian KL): `KL-only` still hacks traps (`99.9%`), `Pessimism-only` cuts traps to `0.5%` (`KL=69.3`), and **`KL + Pessimism`** hits **`0.0%` traps** (`KL=6.2`, `+29.3%` true return over SFT, [`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json)). **`TODO-RL-1..2`**: async Dyna calibration loop. |
+| **Sparse MoE-JEPA** | [`moe_jepa.py`](latentlab/infra/moe_jepa.py) | `Micro-Probe + Dry-Run` | Shared inertial expert + aux-loss-free Top-K routing (`AuxFreeTopKRouter`, `JS/KL=0.167` regime specialization). **`TODO-MOE-1`**: `Grouped-GEMM` &amp; `EP`. |
+| **1.1B–3.8B Scale** | [`scale_todo.py`](latentlab/infra/scale_todo.py) | `Blueprint (--dry-run)` | FSDP2 / EP blueprints for `Action-JEPA-1.1B-Dense` and `MoE-Action-JEPA-3.8B-A1.1B` (zero pretrained multi-node weights claimed). **`TODO-SCALE-1`**: multi-node `Pretrain → HA-CALI LoRA → Latent-GRPO`. |
+
+---
+
+## Contributing &amp; Score Submission
+
+1. **Inspect tasks &amp; plug in a solver**: `latentbench --tiers` · [`examples/04_latentbench_leaderboard.py`](examples/04_latentbench_leaderboard.py) (`register_domain_solver` / `register_benchmark_task` in ~10 LOC).
+2. **Run 3 locked seeds (`42, 123, 2026`)**: Follow the 4-Lock protocol (Data, Seed, Provenance, `CollapseGuard`) and archive raw per-task JSON under `benchmarks/` + plain-text logs ([`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)).
+3. **Verify locally before opening a PR** ([`CONTRIBUTING.md`](CONTRIBUTING.md)):
+   ```bash
+   latentbench --verify-submission benchmarks/<your_run>.json
+   ruff check latentlab/ latentbench/ examples/ tests/ scripts/ && pytest -v tests/
+   ```
 
 ---
 

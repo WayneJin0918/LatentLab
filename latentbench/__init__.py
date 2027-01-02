@@ -1,5 +1,6 @@
 """LatentBench: Full-Pipeline Multi-Domain (CUA, Robo, Gaming, Grounding) JEPA Benchmark Suite."""
 
+from latentbench.doctor import collect_environment_report, verify_submission_file
 from latentbench.scoreboard import (
     COMMUNITY_HARD_CALL_TASKS,
     COMMUNITY_SOLVER_TODO_CALLS,
@@ -74,6 +75,8 @@ __all__ = [
     "register_domain_solver",
     "register_jepa_solver",
     "run_toy_training_probe",
+    "collect_environment_report",
+    "verify_submission_file",
     "CUSTOM_TASK_REGISTRY",
     "CUSTOM_TASK_TIERS",
     "CUSTOM_SOLVER_REGISTRY",

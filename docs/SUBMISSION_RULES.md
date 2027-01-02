@@ -99,8 +99,9 @@ Minimum required structure (example for `LatentBench-Robo` Track 1):
 - Reference examples: [`docs/robo/wae/README.md`](robo/wae/README.md) ([PR #4](https://github.com/WayneJin0918/LatentLab/pull/4)), [`docs/robo/jam/README.md`](robo/jam/README.md) ([PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)), and [`scripts/repro/run_v21_jepa_gramreg_addon.py`](../scripts/repro/run_v21_jepa_gramreg_addon.py) ([PR #3](https://github.com/WayneJin0918/LatentLab/pull/3)).
 
 ### 1.4 Clean CI & Maintainer Leaderboard Updates — 本地自检与榜单合入流程
-- Pass local checks before opening the PR:
+- Pass automated submission verification and local checks before opening the PR:
   ```bash
+  latentbench --verify-submission benchmarks/<version>_<track>_<method>.json
   ruff check latentlab/ latentbench/ examples/ tests/ scripts/
   pytest -v tests/
   ```

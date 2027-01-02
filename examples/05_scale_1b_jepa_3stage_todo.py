@@ -1,5 +1,7 @@
 """Example 05 [Reference Blueprint & Community TODO]: Scaling 1B JEPA 3-Stage Training.
 
+Status: Blueprint / Unit-Tested Dry-Run (multi-node 1.08B convergence open to community; zero 1B weights claimed).
+
 Reference skeleton for scaling LatentLab's verified 3-Stage recipe (`Pretrain -> SFT -> KL-RL`)
 from compact diagnostic models (~15M) up to a **1.08B-Parameter Foundation Action-JEPA**
 (`ViT-g` 1408d x 40L backbone + 12L Action-Conditioned Predictor + HA-CALI LoRA + Latent-GRPO).

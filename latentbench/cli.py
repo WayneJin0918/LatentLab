@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from latentlab.cli import print_catalog, print_summary, run_smoke_probe
+from latentbench.doctor import print_environment_doctor, print_submission_verification
 from latentbench.scoreboard import (
     COMMUNITY_HARD_CALL_TASKS,
     COMMUNITY_SOLVER_TODO_CALLS,
@@ -208,8 +209,27 @@ def handle_play(selection: str) -> None:
     raise SystemExit(subprocess.call([sys.executable, str(script_path), *extra], env=env))
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    # Support subcommand aliases `latentbench doctor` and `latentbench verify-submission <path>`
+    if raw_args and raw_args[0] == "doctor":
+        raw_args = ["--doctor", *raw_args[1:]]
+    elif raw_args and raw_args[0] == "verify-submission":
+        raw_args = ["--verify-submission", *raw_args[1:]]
+
     ap = argparse.ArgumentParser(description="LatentBench v1.8: 3 Sub-Benchmarks (Robo/CUA/Gaming) & Generalist JEPA Suite")
+    ap.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Check Python, PyTorch, CUDA/MPS, MuJoCo, Playwright & runnable tracks/examples",
+    )
+    ap.add_argument(
+        "--verify-submission",
+        nargs="+",
+        default=None,
+        metavar="JSON_PATH",
+        help="Verify one or more benchmark submission JSON files against 4-Lock & CollapseGuard rules",
+    )
     ap.add_argument(
         "--play",
         nargs="?",
@@ -227,11 +247,17 @@ def main() -> None:
         help="Leaderboard track: generalist 'all' or vertical sub-benchmark 'robo', 'cua', 'gaming'",
     )
     ap.add_argument("--tiers", action="store_true", help="Print 3-Tier roles, 3 Sub-Benchmarks & Community TODOs")
-    ap.add_argument("--json", action="store_true", help="Emit leaderboard as JSON")
+    ap.add_argument("--json", action="store_true", help="Emit output as JSON")
     ap.add_argument("--list", action="store_true", help="List registered baselines and diagnostic probes")
     ap.add_argument("--summary", action="store_true", help="Print experimental findings summary")
     ap.add_argument("--smoke-all", action="store_true", help="Run fast CPU smoke check across diagnostic probes")
-    args = ap.parse_args()
+    args = ap.parse_args(raw_args)
+
+    if args.doctor:
+        raise SystemExit(print_environment_doctor(as_json=args.json))
+
+    if args.verify_submission is not None:
+        raise SystemExit(print_submission_verification(args.verify_submission, as_json=args.json))
 
     if args.play is not None:
         handle_play(args.play)

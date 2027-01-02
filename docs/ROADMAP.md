@@ -1,6 +1,6 @@
 # `LatentLab` 开放问题与社区共建路线图：围绕 `Why JEPA` 与 `What JEPA` 的下一步探索
 
-> 返回 **[中文首页](../README_ZH.md)** · **[提交分数与复核规范 (`SUBMISSION_RULES.md`)](SUBMISSION_RULES.md)** · **[预训练/RL/MoE 基建与扩展骨架 (`07_jepa_pretrain_rl_moe_infra_todo.py`)](../examples/07_jepa_pretrain_rl_moe_infra_todo.py)** · **[8 个单文件示例](../examples/README.md)** · **[初步实验结果手册](RESULTS.md)** · **[研究博客](../index.html)**
+> 返回 **[中文首页](../README_ZH.md)** · **[提交分数与复核规范 (`SUBMISSION_RULES.md`)](SUBMISSION_RULES.md)** · **[预训练/RL/MoE 基建与扩展骨架 (`07_jepa_pretrain_rl_moe_infra_todo.py`)](../examples/07_jepa_pretrain_rl_moe_infra_todo.py)** · **[9 个单文件示例 (`00..08`)](../examples/README.md)** · **[初步实验结果手册](RESULTS.md)** · **[研究博客](../index.html)**
 
 `LatentLab` 当前的实验**尚未进行大规模化预训练，仅在有限的固定中小预算下作为抛砖引玉**，围绕 **`Why JEPA`（潜空间多步规划的生态位与 VLM 互补性）** 和 **`What JEPA`（防坍缩、三阶段训练与并行推理机制）** 给出可复现的**初步实验线索（Preliminary Findings）**。我们将三层实验环境按**训练、测试与边界探索**的真实研发流程明确分工：
 
@@ -34,7 +34,7 @@
 
 为便于社区垂直领域世界模型低门槛上榜，`LatentBench` 现支持按 **`LatentBench-Robo`**、**`LatentBench-CUA`**、**`LatentBench-Gaming`** 独立提交与打分（调用 `register_domain_solver(name, domain, builder)`，查看 `latentbench --leaderboard --track robo|cua|gaming|all`）。
 
-### 已完成（`[x]`）：[`LatentBench-Robo`](../latentbench-robo/README_ZH.md) Track 1 社区世界模型矩阵（`15` 模型 · 3 Seeds；*Track 2 反 BC 榜单制作中*）
+### 已完成（`[x]`）：[`LatentBench-Robo`](../latentbench-robo/README_ZH.md) Track 2 主榜（`20` 模型 `P1–P6`）与 Track 1 社区世界模型矩阵（`15` 模型 · 3 Seeds）
 - [x] **`[ROBO-PR-4]` `WAE (World-Anchored Encoder · JEPA No Reg)`** — [`docs/robo/wae/README.md`](robo/wae/README.md) · [`run_wae_robo_v2.py`](../scripts/repro/run_wae_robo_v2.py) · 致谢 [@Zihan-Zoe](https://github.com/Zihan-Zoe)（[PR #4](https://github.com/WayneJin0918/LatentLab/pull/4)：纯从头零正则 `0-SIGReg / 0-EMA` + `8 KB` 无动作记忆，Track 1 **`79.5%` SR Acc（#1）**、`67.1%` OOD、`97.2%` Simple、`65.0%` Hard、`100%` 安全）。
 - [x] **`[ROBO-PR-2]` `JAM-Small`（`DINOv3-S + SigLIP + VISReg`）** — [`docs/robo/jam/README.md`](robo/jam/README.md) · 致谢 [@Mengmouxu](https://github.com/Mengmouxu)（[`Mengmouxu/JAM`](https://github.com/Mengmouxu/JAM)，[PR #2](https://github.com/WayneJin0918/LatentLab/pull/2)：纯双摄 RGB+语言无本体，Track 1 **`68.6%` SR Acc**、`59.2%` OOD、`7D-SE3 97.2%`、`14D双臂 55.6%`）。
 - [x] **`[ROBO-PR-3]` `GramReg-WAM (1-Step PRAG-Reflow)` & `LeWM + GramReg *` + 防坍缩第 16 号算子 `gramreg_kalman`** — [`latentlab/models/robo_v2_multitask.py`](../latentlab/models/robo_v2_multitask.py) · 致谢 [@TPFLegionaire](https://github.com/TPFLegionaire)（[`TPFLegionaire/jepa-gramre`](https://github.com/TPFLegionaire/jepa-gramre)，[PR #3](https://github.com/WayneJin0918/LatentLab/pull/3)：`GramReg-WAM` 达 **`52.7%` SR Acc / `Hard 50.0%` @ `7.0 ms` (RTX 3090)**、`LeWM + GramReg *` 达 `37.6%` (`Hard 38.9%` #1 从头通才)，防坍缩干扰探针 `100.0% ± 0.0%`）。
@@ -92,7 +92,7 @@
 | :--- | :---: | :--- | :--- |
 | **`TODO-PRE-1`** | `Pretrain Infra` | [`pretrain_infra.py`](../latentlab/infra/pretrain_infra.py) (`SpatioTemporalBlockMasker`, `AsyncEMATargetUpdater`, `DistributedIsotropyReducer`) | 在 `1,024`-token 视频 Tubelet 规模下仅编码可见上下文可提速 **`3.39×`**；跨卡带梯度 `AllGather` 解决小微批 `SIGReg` 秩饥饿。**TODO**：接入 PyTorch `FlexAttention` 变长打包与多机异步 CUDA 流 EMA。 |
 | **`TODO-PRE-2`** | `Pretrain Infra` | [`pretrain_infra.py`](../latentlab/infra/pretrain_infra.py) (`LatentActionBridge` FSQ 逆动作瓶颈) | 用零参数 `FSQ` 离散潜动作瓶颈把 **`95%` 无标注视频与 `5%` 动作轨迹**统一进同一预测器批次，避免无动作视频浪费预测器算力。**TODO**：在 Ego4D/SSv2 + OXE/网页轨迹混合流上做大规模配比相变实验。 |
-| **`TODO-RL-1`** | `Latent RL Infra` | [`rl_infra.py`](../latentlab/infra/rl_infra.py) (`VectorizedLatentImaginationEnv`, `LatentGRPOTrainer`, `PessimisticEnsemblePredictor`) | `2,048` 并发 GPU 驻留想象世界吞吐达 **`87.2 万步/秒`**；无 Critic 组内相对策略优化 + `<3%` 参数正交残差集成认知不确定性惩罚，在误差陷阱探针上将刷分利用从 `97.7%` 压至 `0.0%` 并净提真实回报 `+31.8%`。**TODO**：在三维双物块堆叠与弹簧门锁上大规模替代标量价值头。 |
+| **`TODO-RL-1`** | `Latent RL Infra` | [`rl_infra.py`](../latentlab/infra/rl_infra.py) (`VectorizedLatentImaginationEnv`, `LatentGRPOTrainer`, `PessimisticEnsemblePredictor`) | `2,048` 并发 GPU 驻留想象世界（精确对角高斯 KL + `tanh`-squashed Normal，[`v17b`](../benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json)）吞吐达 **`42.9 万步/秒`（`429.2k steps/s`）**；`KL-only` 仍触发 `99.9%` 陷阱，**`KL + Pessimism`** 将刷分陷阱压至 **`0.0%`**（`KL=6.2`）并较 SFT 提升真实回报 **`+29.3%`**。**TODO**：在三维双物块堆叠与弹簧门锁上大规模替代标量价值头。 |
 | **`TODO-RL-2`** | `Latent RL Infra` | [`rl_infra.py`](../latentlab/infra/rl_infra.py) (`HallucinationCalibrationBuffer`) | 按真实状态与想象状态预测残差 `\|\|z_real - z_imag\|\|` 优先回放高惊奇接触帧。**TODO**：打通异步 Dyna 真实仿真采样进程与世界模型在线校准闭环。 |
 | **`TODO-MOE-1`** | `MoE-JEPA (初步)` | [`moe_jepa.py`](../latentlab/infra/moe_jepa.py) (`MoEActionJEPA`: `1` 共享惯性专家 + `E` 路由工况专家, `AuxFreeTopKRouter`) | **无辅助损失动态偏置均衡**避免负载均衡梯度破坏 JEPA 潜空间几何，在多工况微探针上自发按平滑运动/刚体碰撞/UI 跳变分化路由（`JS/KL = 0.167`）；同时诚实测得小规模未融合 Python 分发存在 `2.1×` 延迟开销。**TODO**：接入 `torch._grouped_mm` / MegaBlocks 融合算子与专家并行（`EP=8/16`），扩展至 **`3.82B` 总参 / `1.14B` 激活**。 |
 | **`TODO-SCALE-1`** | `Large-Scale 3-Stage` | [`scale_todo.py`](../latentlab/infra/scale_todo.py) · [`05_scale_1b_jepa_3stage_todo.py`](../examples/05_scale_1b_jepa_3stage_todo.py) | 已给出 **`Action-JEPA-1.1B-Dense`（`1.11B`，FSDP2）** 与 **`MoE-Action-JEPA-3.8B-A1.1B`（`3.82B` 总参 / `1.14B` 激活，FSDP2 + EP）** 完整规格蓝图。**TODO**：在多机集群执行 `Pretrain → HA-CALI LoRA → Pessimistic Latent-GRPO` 三阶段大规模训练，检验 `Sim-Hard` 长程堆叠（当前 `2.4%`）与三阶段网页流（`8.3%`）的规模化涌现边界。 |
@@ -112,8 +112,9 @@
 > **强制复核规则（完整字段模板见 [`docs/SUBMISSION_RULES.md`](SUBMISSION_RULES.md)）：**
 > 社区成员通过 PR 或 Issue **自报分数**时，**必须**同步提交 **(1) 完整 3-Seed 运行日志（Logs）** 与 **(2) 逐任务/逐种子细节 JSON（Detailed JSON）**，方便维护者与社区独立复核（Verify）。仅给汇总数字、缺少日志或明细 JSON 的成绩暂不合入官方榜单。
 
-1. **一行命令查看当前三级任务表与开放 Hard 清单**：
+1. **一行命令自检环境并查看当前三级任务表与开放 Hard 清单**：
    ```bash
+   latentbench --doctor
    latentbench --tiers
    python examples/04_latentbench_leaderboard.py
    ```
@@ -121,4 +122,4 @@
 3. **提交完整运行日志（Logs）+ 逐任务/逐种子细节 JSON + CI 自检**：
    - **运行日志**：附带完整训练与评测 stdout/stderr 日志（`≤ 1 MB` 可放 `docs/<track>/<method>/logs/`，更大日志直接作为 PR 附件/链接），包含执行命令、git commit SHA、GPU 型号、总耗时及 `CollapseGuard` 输出；
    - **细节 JSON**：在 `benchmarks/` 下新增独立版本化 `.json` 文件（**禁止覆盖历史 JSON**），必须包含 `provenance`、`protocol_disclosures`、`hardware`、`seeds`、逐任务 `sr_per_seed` / `ood_or_unseen_sr` / `safety_compliance` / `step_latency_ms` / `collapse_guard`；
-   - **CI 自检**：运行 `ruff check latentlab/ latentbench/ examples/ tests/ scripts/` 与 `pytest -v tests/` 全绿即可提交 PR（无需手动修改主 `README` 或覆盖图 7，维护者复核日志与 JSON 后统一更新榜单）。
+   - **CI 自检**：运行 `latentbench --verify-submission benchmarks/<your_run>.json`、`ruff check latentlab/ latentbench/ examples/ tests/ scripts/` 与 `pytest -v tests/` 全绿即可提交 PR（无需手动修改主 `README` 或覆盖图 7，维护者复核日志与 JSON 后统一更新榜单）。

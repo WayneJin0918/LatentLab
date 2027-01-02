@@ -1,7 +1,7 @@
-# AGENTS.md — Coding Agent Onboarding for LatentBench (`v1.3.0`)
+# AGENTS.md — Coding Agent Onboarding for LatentLab / LatentBench (`v1.8`)
 
 > Read this file first, then read:
-> 1. [`examples/README.md`](examples/README.md) (5 ~100-line single-file runnable scripts, starting with `04_latentbench_leaderboard.py` & `00_fleet512_parallel_anchor.py`)
+> 1. [`examples/README.md`](examples/README.md) (9 ~100-line single-file runnable scripts `00..08`, launchable via `latentbench --play`, starting with `04_latentbench_leaderboard.py` & `08_robo_track2_playground.py`)
 > 2. [`docs/ROADMAP.md`](docs/ROADMAP.md) (`[x]` verified baselines & pass lines, `[ ]` 12 open community TODOs, and anti-toy evaluation rules)
 > 3. [`docs/RESULTS.md`](docs/RESULTS.md) (4-Pillar x 5-Metric leaderboard, 4 preliminary baseline tracks, and 3 minimal-text charts)
 > 4. [`docs/deep_dives/EXPERIMENT_LEDGER.md`](docs/deep_dives/EXPERIMENT_LEDGER.md) (74-experiment raw JSON reproducibility ledger).
@@ -30,9 +30,11 @@
 ## 3. Verified Local Checks & Commands
 ```bash
 # Mandatory before every commit (CPU-fast, <10s)
+latentbench --doctor
 ruff check latentlab/ latentbench/ examples/ tests/ scripts/
 pytest -v tests/
 python examples/04_latentbench_leaderboard.py
+python scripts/check_docs_sync.py
 
 # Quick 5-second single-file runnable examples
 python examples/00_fleet512_parallel_anchor.py --quick

@@ -1,3 +1,4 @@
+<!-- Synced with README.md (2027-01-02) -->
 <div align="center">
 
 <img src="assets/logo_latentlab.png" alt="LatentLab" width="360" />
@@ -19,10 +20,15 @@
   <a href="#最新动态-news">最新动态</a> ·
   <a href="#latentbench-robo-track-2--primary表征与泛化主榜">Robo Track 2</a> ·
   <a href="#latentbench-robo-track-1-统一-sft-排行榜">Robo Track 1</a> ·
+  <a href="https://waynejin0918.github.io/LatentLab/leaderboard.html?lang=zh">交互式总榜</a> ·
   <a href="docs/SUBMISSION_RULES.md">提交与复核规则</a> ·
   <a href="#核心发现">核心发现</a> ·
   <a href="#防坍缩方案消融">防坍缩消融</a> ·
   <a href="examples/README.md">单文件示例 (00–08)</a>
+</p>
+
+<p>
+  <sub><b>仓库：</b><code>LatentLab</code> &nbsp;·&nbsp; <b>PyPI 包：</b><code>latent-lab-native</code> &nbsp;·&nbsp; <b>命令行：</b><code>latentbench</code>（榜单、<code>--play</code>、<code>--doctor</code>、<code>--verify-submission</code>）与 <code>latentlab</code>（诊断探针与核心命题）</sub>
 </p>
 
 <br />
@@ -60,17 +66,17 @@
 
 ## 30 秒快速游玩
 
-| 你想做什么 | 推荐入口 |
-| :--- | :--- |
-| **10 秒跑通一个 JEPA 沙盒（CPU 可玩）** | `latentbench --play` · [`examples/README.md`](examples/README.md)（`9` 个百行单文件示例 `00..08`） |
-| **参与 `LatentBench-Robo` 评测与打榜** | [`latentbench-robo/README_ZH.md`](latentbench-robo/README_ZH.md) · [`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md) |
-| **阅读核心发现、Infra 优化与交互式博客** | [在线博客](https://waynejin0918.github.io/LatentLab/?lang=zh) · [`docs/RESULTS.md`](docs/RESULTS.md) · [`docs/LatentLab-Infra.md`](docs/LatentLab-Infra.md) |
-| **贡献新模型 / 诊断任务 / 复现实验** | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`scripts/README.md`](scripts/README.md) |
+| 运行环境 | 推荐安装命令 | 开箱即跑的核心内容 | 预计耗时 |
+| :--- | :--- | :--- | :---: |
+| **纯 CPU / macOS** | `pip install latent-lab-native` | `latentbench --doctor`、查榜单、`--play 4/6/8`、防坍缩与 Toy 健康探针 | `< 30s` |
+| **单卡 CUDA GPU** | `pip install -e ".[dev]"` | 全部 9 个单文件示例 `examples/00..08`、`512×` 并行规划、`<3 ms` BF16 `CUDAGraph` | `1–5 min` |
+| **3D 仿真与浏览器（`Robo` / `CUA`）** | `pip install -e ".[dev,sim]"` | 3D MuJoCo（`Franka Panda` EGL）与无头 Chromium（`playwright install chromium`） | 视赛道而定 |
+| **预训练底座 / VLM 评测** | `pip install -e ".[dev,sim,foundation]"` | `DINO-WM`、`V-JEPA 2-AC`、`Qwen3.5-2B + JEV` LoRA/规划头复现 | 视赛道而定 |
 
 ```bash
 pip install latent-lab-native                    # 或源码安装：git clone ... && pip install -e ".[dev]"
-latentbench --play                               # 列出全部 9 个 <10s 快速游玩沙盒（00..08）
-latentbench --play 8                             # 2 秒 CPU 试玩 Track 2（P1–P6 任务 + 柏拉图指标 + Top-10）
+latentbench --doctor                             # 自检 Python/PyTorch/CUDA/MuJoCo/Chromium 与可跑赛道
+latentbench --play 8                             # 2 秒 CPU 试玩 Track 2（`--play` 列出全部 9 个沙盒 00..08）
 latentbench --leaderboard --track robo           # 查看 Track 2（主榜）+ Track 1（SFT）排行榜
 ```
 
@@ -265,16 +271,28 @@ latentbench --leaderboard --track robo           # 查看 Track 2（主榜）+ T
 
 ---
 
-## 扩展基建与开放 TODO
+## 扩展蓝图与实验性基建（Experimental Blueprints &amp; Community Open）
 
-[`latentlab/infra/`](latentlab/infra/) 提供可直接运行的 PyTorch 参考模块，作为社区大规模化共建入口：
+> **实证边界说明（`已实证闭环` vs. `前瞻蓝图`）**：上方所有榜单（`LatentBench-Robo`、13 模型跨范式总榜、16 算子防坍缩消融）均已完成 **3 随机种子闭环实测** 并归档原始 JSON 至 [`benchmarks/`](benchmarks/)。而下方 [`latentlab/infra/`](latentlab/infra/) 模块（配套 [`examples/05_scale_1b_jepa_3stage_todo.py`](examples/05_scale_1b_jepa_3stage_todo.py) 与 [`examples/07_jepa_pretrain_rl_moe_infra_todo.py`](examples/07_jepa_pretrain_rl_moe_infra_todo.py)）定位为 **通过单测验证的架构骨架与单机机制微探针**——千卡级 `1.1B–3.8B` 全量收敛训练向社区开放共建（详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)）。
 
-| 方向 | 参考模块 | 核心机制与开放 TODO |
-| :--- | :--- | :--- |
-| **Pretrain Infra** | [`pretrain_infra.py`](latentlab/infra/pretrain_infra.py) | 编码前块剪枝（`3.39×` ViT 提速）、副流异步 EMA、跨卡各向同性归约与 `FSQ` 无标视频桥接。**`TODO-PRE-1..2`**：`FlexAttention` 打包与开放视频流混训。 |
-| **Latent RL Infra** | [`rl_infra.py`](latentlab/infra/rl_infra.py) | `2,048` GPU 并发世界 `42.9 万步/秒`（`tanh`-squashed Normal + 精确对角高斯 KL）：3-Seed 拆解表明 `KL-only` 仍触发 `99.9%` 陷阱、`Pessimism-only` 压至 `0.5%`（`KL=69.3`），**`KL + Pessimism`** 实现 **`0.0%` 陷阱**（`KL=6.2`，真实回报较 SFT `+29.3%`，[`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json)）。**`TODO-RL-1..2`**：在线 Dyna 回流校准。 |
-| **Sparse MoE-JEPA** | [`moe_jepa.py`](latentlab/infra/moe_jepa.py) | 共享平滑专家 + 无辅助损失动态偏置路由（`AuxFreeTopKRouter`，`JS/KL=0.167` 工况分化）。**`TODO-MOE-1`**：`Grouped-GEMM` 与专家并行 `EP`。 |
-| **1.1B–3.8B 蓝图** | [`scale_todo.py`](latentlab/infra/scale_todo.py) | `Action-JEPA-1.1B-Dense` 与 `MoE-Action-JEPA-3.8B-A1.1B` 分布式 FSDP2 / EP 蓝图。**`TODO-SCALE-1`**：多机三阶段大规模训练。 |
+| 方向 | 参考模块 | 成熟度状态 | 已验证微探针结论 &amp; 开放大规模化 TODO |
+| :--- | :--- | :---: | :--- |
+| **Pretrain Infra** | [`pretrain_infra.py`](latentlab/infra/pretrain_infra.py) | `微探针 + 单测就绪` | 编码前块剪枝（`3.39×` ViT 提速）、副流异步 EMA、跨卡各向同性归约与 `FSQ` 无标视频桥接。**`TODO-PRE-1..2`**：`FlexAttention` 打包与开放视频流混训。 |
+| **Latent RL Infra** | [`rl_infra.py`](latentlab/infra/rl_infra.py) | `3-Seed 探针 (v17b)` | `2,048` GPU 并发世界 `42.9 万步/秒`（`tanh`-squashed Normal + 精确对角高斯 KL）：`KL-only` 仍触发 `99.9%` 陷阱、`Pessimism-only` 压至 `0.5%`（`KL=69.3`），**`KL + Pessimism`** 实现 **`0.0%` 陷阱**（`KL=6.2`，真实回报较 SFT `+29.3%`，[`v17b`](benchmarks/v17b_rl_infra_fixed_kl_and_ablation.json)）。**`TODO-RL-1..2`**：在线 Dyna 回流校准。 |
+| **Sparse MoE-JEPA** | [`moe_jepa.py`](latentlab/infra/moe_jepa.py) | `微探针 + 单测就绪` | 共享平滑专家 + 无辅助损失动态偏置路由（`AuxFreeTopKRouter`，`JS/KL=0.167` 工况分化）。**`TODO-MOE-1`**：`Grouped-GEMM` 与专家并行 `EP`。 |
+| **1.1B–3.8B 蓝图** | [`scale_todo.py`](latentlab/infra/scale_todo.py) | `架构蓝图 (--dry-run)` | `Action-JEPA-1.1B-Dense` 与 `MoE-Action-JEPA-3.8B-A1.1B` 分布式 FSDP2 / EP 规格骨架（未声称发布多机预训练权重）。**`TODO-SCALE-1`**：多机三阶段大规模训练。 |
+
+---
+
+## 贡献与榜单提交流程
+
+1. **查看任务与接入自定义 Solver**：运行 `latentbench --tiers`，参考 [`examples/04_latentbench_leaderboard.py`](examples/04_latentbench_leaderboard.py)（10 行代码调用 `register_domain_solver` / `register_benchmark_task`）。
+2. **锁定预算跑满 3 Seeds（`42, 123, 2026`）**：遵循 4-Lock 公平准则（数据、种子、来源披露、`CollapseGuard`），留存 `benchmarks/` 逐任务细节 JSON 与完整运行日志（详见 [`docs/SUBMISSION_RULES.md`](docs/SUBMISSION_RULES.md)）。
+3. **本地一键核验后发 PR**（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）：
+   ```bash
+   latentbench --verify-submission benchmarks/<your_run>.json
+   ruff check latentlab/ latentbench/ examples/ tests/ scripts/ && pytest -v tests/
+   ```
 
 ---
 
